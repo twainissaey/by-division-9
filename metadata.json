@@ -1,6 +1,6 @@
 {
-  "name": "SortLab",
-  "description": "An interactive Grade 10 waste sorting game and environmental science teaching tool with drag-and-drop mechanics and unlockable badges.",
+  "name": "GametExpress: Micro-Voyage",
+  "description": "Game edukasi biologi interaktif untuk siswa SMA kelas 10-11: kendalikan sel gamet melewati 5 tahapan reproduksi hingga fertilisasi ovum.",
   "requestFramePermissions": [],
   "majorCapabilities": []
 }

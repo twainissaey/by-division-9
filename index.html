@@ -1,20 +1,2608 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SortLab — Grade 10 Waste Sorting &amp; Sustainability Game</title>
-    <meta name="description" content="An interactive Grade 10 waste sorting game and environmental science teaching tool with drag-and-drop mechanics and unlockable badges." />
-    <meta property="og:title" content="SortLab — Grade 10 Waste Sorting &amp; Sustainability Game" />
-    <meta property="og:description" content="An interactive Grade 10 waste sorting game and environmental science teaching tool with drag-and-drop mechanics and unlockable badges." />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  </head>
-  <body class="bg-[#F6F7F9] text-[#0F172A] antialiased selection:bg-teal-100 selection:text-teal-900">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GametExpress: Micro-Voyage — Game Edukasi Biologi SMA</title>
+  <meta name="description" content="Game edukasi biologi interaktif untuk siswa SMA kelas 10-11: kendalikan sel gamet melewati 5 tahapan sistem reproduksi hingga fertilisasi ovum." />
+  <meta property="og:title" content="GametExpress: Micro-Voyage" />
+  <meta property="og:description" content="Petualangan mikroskopis sel gamet dari tubulus seminiferus hingga fertilisasi di tuba fallopi." />
+  <meta property="og:type" content="website" />
+
+  <!-- Google Fonts: Outfit (Display), Plus Jakarta Sans (Body), JetBrains Mono (Tabular Telemetry) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Outfit', 'system-ui', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100vw;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: linear-gradient(135deg, #070d1f 0%, #0e1836 52%, #191942 100%);
+      color: #f1f5f9;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+
+    /* Subtle microscope laboratory backdrop glow */
+    .lab-backdrop {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.08), transparent 45%),
+        radial-gradient(circle at 80% 78%, rgba(139, 92, 246, 0.1), transparent 48%),
+        linear-gradient(135deg, #070d1f 0%, #0e1836 52%, #191942 100%);
+    }
+
+    /* Hyper-Motility Screen Frame */
+    .hyper-frame {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 35;
+      opacity: 0;
+      box-shadow: inset 0 0 0 3px rgba(250, 204, 21, 0.75), inset 0 0 42px rgba(34, 211, 238, 0.35);
+      transition: opacity 0.2s ease;
+    }
+    body.hyper-active .hyper-frame {
+      opacity: 1;
+    }
+
+    /* Screen Shake on Hazard Impact */
+    @keyframes canvasShake {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      20% { transform: translate3d(-7px, 3px, 0); }
+      40% { transform: translate3d(7px, -3px, 0); }
+      60% { transform: translate3d(-5px, -2px, 0); }
+      80% { transform: translate3d(4px, 2px, 0); }
+    }
+    .shake-impact {
+      animation: canvasShake 0.32s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    /* Custom slim scrollbar inside modals only */
+    .modal-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .modal-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .shake-impact {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="lab-backdrop flex flex-col justify-between overflow-hidden">
+
+  <!-- Hyper-Motility visual border -->
+  <div class="hyper-frame" aria-hidden="true"></div>
+
+  <!-- MAIN VIEWPORT SHELL (Fits 100dvh without scroll on desktop & mobile) -->
+  <div id="appShell" class="relative w-full h-full max-w-[1400px] mx-auto px-2.5 sm:px-5 py-2 sm:py-3 flex flex-col justify-between gap-2">
+
+    <!-- 1. TOP LABORATORY HUD BAR -->
+    <header class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 sm:px-4 py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-4 gap-y-2 shrink-0 z-20">
+      <!-- Zone 1: Brand & Organ Location -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center shrink-0">
+          <!-- Custom Microscope / Gamete Emblem SVG -->
+          <svg class="w-5 h-5 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="14.5" cy="9.5" rx="4.5" ry="3.2" transform="rotate(-35 14.5 9.5)" />
+            <path d="M10.5 13.5c-1.8 1.8-2.2 3.8-4.2 4.8-1.5.7-3 .5-4.3 2" />
+            <path d="M16.2 7.8a2.2 2.2 0 0 1 1.5 1.5" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-bold text-sm sm:text-base tracking-tight text-white whitespace-nowrap leading-none">
+              GametExpress
+            </h1>
+            <span id="hudHyperLabel" class="hidden font-mono font-bold text-[11px] sm:text-xs text-amber-300 whitespace-nowrap">
+              · HYPER-MOTILITY 2x
+            </span>
+          </div>
+          <p id="hudOrganText" class="text-[11px] sm:text-xs text-slate-300 truncate mt-0.5">
+            Level 1 · Tubulus Seminiferus &amp; Epididimis
+          </p>
+        </div>
+      </div>
+
+      <!-- Zone 2: Biological Telemetry (ATP/Motility, Shield, Combo, Progress, Score) -->
+      <div class="flex items-center gap-3 sm:gap-5 flex-1 justify-end lg:justify-center min-w-0">
+        <!-- ATP & Motility Gauge -->
+        <div class="flex flex-col w-28 sm:w-44 shrink-0">
+          <div class="flex items-center justify-between text-[10px] sm:text-[11px] leading-none mb-1 gap-1">
+            <span class="font-semibold text-slate-300 whitespace-nowrap">ATP</span>
+            <span id="hudAtpStatus" class="font-mono font-semibold text-emerald-300 tabular-nums whitespace-nowrap">100% Optimal</span>
+          </div>
+          <div class="h-2.5 w-full bg-slate-800 rounded-full border border-slate-600/80 overflow-hidden">
+            <div id="hudAtpBar" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-150" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <!-- Distance to Ovum / Stage End -->
+        <div class="hidden sm:flex flex-col w-32 md:w-40 shrink-0">
+          <div class="flex items-center justify-between text-[10px] sm:text-[11px] leading-none mb-1">
+            <span class="font-semibold text-slate-300">Progres Organ</span>
+            <span id="hudDistPct" class="font-mono font-semibold text-cyan-300 tabular-nums">0%</span>
+          </div>
+          <div class="h-2.5 w-full bg-slate-800 rounded-full border border-slate-600/80 overflow-hidden">
+            <div id="hudDistBar" class="h-full bg-gradient-to-r from-sky-500 to-violet-400 transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Buffer Shield & Combo Readout (Unboxed clean metadata) -->
+        <div class="hidden md:flex items-center gap-3 text-xs text-slate-300 shrink-0">
+          <span class="font-mono tabular-nums whitespace-nowrap">
+            Perisai Basa: <strong id="hudShieldCount" class="text-sky-300">0</strong>
+          </span>
+          <span class="text-slate-600" aria-hidden="true">·</span>
+          <span class="font-mono tabular-nums whitespace-nowrap">
+            Combo: <strong id="hudComboCount" class="text-amber-300">0/5</strong>
+          </span>
+        </div>
+
+        <!-- Score -->
+        <div class="text-right shrink-0">
+          <div class="text-[10px] text-slate-400 uppercase tracking-wider leading-none">Skor</div>
+          <div id="hudScore" class="font-mono font-bold text-base sm:text-lg text-white tabular-nums leading-tight mt-0.5">0</div>
+        </div>
+      </div>
+
+      <!-- Zone 3: Functional Controls -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnGuide" type="button" title="Panduan Biologi" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-xs font-semibold text-slate-200 transition-colors whitespace-nowrap cursor-pointer">
+          <span class="hidden sm:inline">Panduan</span>
+          <span class="sm:hidden">?</span>
+        </button>
+        <button id="btnMute" type="button" title="Suara (M)" aria-label="Suara" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/80 flex items-center justify-center text-slate-200 transition-colors cursor-pointer">
+          <svg id="iconAudioOn" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="iconAudioOff" class="w-4 h-4 hidden text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+        <button id="btnPause" type="button" title="Jeda (P)" aria-label="Jeda" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/80 flex items-center justify-center text-amber-300 transition-colors cursor-pointer">
+          <svg id="iconPause" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+          </svg>
+          <svg id="iconPlay" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. CENTER INTERACTIVE MICROSCOPE CANVAS STAGE -->
+    <main class="relative flex-1 min-h-0 flex flex-col">
+      <!-- Compact Secondary Info Line for Mobile & Live Status -->
+      <div class="flex items-center justify-between text-[11px] text-slate-300 px-1 pb-1 shrink-0">
+        <div class="flex items-center gap-2 min-w-0 truncate">
+          <span id="subStageObjective" class="truncate text-cyan-200 font-medium">Kumpulkan Nutrisi ATP · Hindari Suhu Tinggi (&gt;35°C)</span>
+        </div>
+        <div class="flex md:hidden items-center gap-2 font-mono text-[11px] shrink-0 ml-2">
+          <span>Basa:<strong id="hudShieldMobile" class="text-sky-300 ml-0.5">0</strong></span>
+          <span class="text-slate-600">·</span>
+          <span>Combo:<strong id="hudComboMobile" class="text-amber-300 ml-0.5">0/5</strong></span>
+          <span class="text-slate-600">·</span>
+          <span id="hudDistMobile" class="text-cyan-300">0%</span>
+        </div>
+      </div>
+
+      <!-- Canvas Frame -->
+      <div id="canvasWrapper" class="relative flex-1 min-h-0 w-full rounded-2xl border border-slate-700/80 bg-slate-950/80 overflow-hidden shadow-2xl">
+        <canvas id="gameCanvas" class="block w-full h-full touch-none"></canvas>
+
+        <!-- Non-blocking Live Biological Event Toast -->
+        <div id="liveBanner" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 opacity-0 transition-all duration-200 z-20 max-w-[92%]">
+          <div id="liveBannerBox" class="bg-slate-900/95 border border-slate-600/80 rounded-lg px-3.5 py-1.5 text-center shadow-lg">
+            <span id="liveBannerText" class="text-xs sm:text-sm font-semibold text-white whitespace-nowrap"></span>
+          </div>
+        </div>
+
+        <!-- Level 5 Boss Mini-Game Interactive Action Button Overlay (Positioned cleanly at bottom center of canvas) -->
+        <div id="bossControlOverlay" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 w-[92%] max-w-md">
+          <button id="btnAcrosomeStrike" type="button" class="w-full py-3 px-5 rounded-xl bg-cyan-500 hover:bg-cyan-400 active:scale-[0.98] text-slate-950 font-display font-bold text-sm sm:text-base shadow-lg transition-all cursor-pointer">
+            Lepaskan Enzim Akrosom! [Spasi / Tap]
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 3. BOTTOM COMPACT CONTROL & TOUCH BAR -->
+    <footer class="shrink-0 flex items-center justify-between gap-2 pt-0.5">
+      <!-- Desktop Keyboard Hints + Boost Status -->
+      <div class="hidden sm:flex items-center justify-between w-full bg-slate-900/80 border border-slate-700/70 rounded-xl px-4 py-2 text-xs text-slate-300">
+        <div class="flex items-center gap-4">
+          <span>Pindah Jalur: <kbd class="font-mono font-semibold text-white bg-slate-800 border border-slate-600 px-1.5 py-0.5 rounded">↑</kbd> / <kbd class="font-mono font-semibold text-white bg-slate-800 border border-slate-600 px-1.5 py-0.5 rounded">↓</kbd> atau <kbd class="font-mono font-semibold text-white bg-slate-800 border border-slate-600 px-1.5 py-0.5 rounded">W</kbd> / <kbd class="font-mono font-semibold text-white bg-slate-800 border border-slate-600 px-1.5 py-0.5 rounded">S</kbd></span>
+          <span class="text-slate-600">·</span>
+          <span>ATP Boost: <kbd class="font-mono font-semibold text-cyan-300 bg-slate-800 border border-slate-600 px-1.5 py-0.5 rounded">Spasi</kbd></span>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2">
+            <span class="text-slate-400">ATP Boost</span>
+            <div class="w-24 h-2 bg-slate-800 rounded-full border border-slate-600 overflow-hidden">
+              <div id="boostBarDesktop" class="h-full bg-cyan-400 transition-all duration-100" style="width: 100%"></div>
+            </div>
+            <span id="boostStatusDesktop" class="font-mono font-semibold text-cyan-300 w-14 text-right tabular-nums">SIAP</span>
+          </div>
+          <button id="btnBoostDesktop" type="button" class="px-3 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-display font-bold text-xs transition-colors cursor-pointer whitespace-nowrap">
+            Boost ⚡
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Touch Controls (44px+ touch targets, single row) -->
+      <div class="flex sm:hidden items-center justify-between gap-2 w-full">
+        <div class="flex items-center gap-2">
+          <button id="btnTouchUp" type="button" aria-label="Pindah Jalur Atas" class="h-11 w-14 rounded-xl bg-slate-800 active:bg-slate-700 border border-slate-600 flex items-center justify-center text-white font-bold text-base cursor-pointer">
+            ▲
+          </button>
+          <button id="btnTouchDown" type="button" aria-label="Pindah Jalur Bawah" class="h-11 w-14 rounded-xl bg-slate-800 active:bg-slate-700 border border-slate-600 flex items-center justify-center text-white font-bold text-base cursor-pointer">
+            ▼
+          </button>
+        </div>
+        <button id="btnTouchBoost" type="button" class="h-11 flex-1 rounded-xl bg-cyan-500 active:bg-cyan-400 text-slate-950 font-display font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
+          <span>ATP Boost</span>
+          <span id="boostStatusMobile" class="font-mono text-xs bg-slate-950/20 px-1.5 py-0.5 rounded">SIAP</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== MODALS (TITLE / GUIDE / LEVEL FACT / PAUSE / ENDGAME) ==================== -->
+  <div id="modalBackdrop" class="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+
+    <!-- 1. TITLE MENU MODAL -->
+    <div id="modalTitle" class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-5 sm:p-7 max-h-[92dvh] overflow-y-auto modal-scroll shadow-2xl">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-xs font-medium text-cyan-300">Biologi Reproduksi Manusia · SMA Kelas 10–11</p>
+          <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-white tracking-tight mt-1">
+            GametExpress: Micro-Voyage
+          </h2>
+        </div>
+        <!-- Vector Diagram Icon -->
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-cyan-500/10 border border-cyan-400/30 flex items-center justify-center shrink-0">
+          <svg class="w-8 h-8 text-cyan-300" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <ellipse cx="20" cy="12" rx="6" ry="4.2" transform="rotate(-30 20 12)" />
+            <path d="M14.8 15.2c-2.5 1.8-3 5-5.8 6.5-2 1-3.8.5-5.5 2.5" />
+            <circle cx="22.5" cy="10.5" r="1.2" fill="currentColor" />
+          </svg>
+        </div>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed">
+        Kendalikan sel gamet (<em class="text-cyan-200">spermatozoon</em>) melewati 5 tahap biologis—mulai dari pematangan di epididimis hingga reaksi akrosom untuk membuahi ovum di tuba fallopi. Jaga energi <strong class="text-emerald-300">ATP</strong> agar motilitas tetap aktif!
+      </p>
+
+      <!-- 3 Key Mechanics Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-4">
+        <div class="rounded-xl border border-slate-700/80 bg-slate-800/60 p-3">
+          <div class="font-display font-bold text-xs text-emerald-300">Energi ATP &amp; Fruktosa</div>
+          <p class="text-[11px] text-slate-300 mt-1 leading-snug">Kumpulkan ATP dan Fruktosa untuk mengisi tenaga. Jika ATP habis, perjalanan terhenti.</p>
+        </div>
+        <div class="rounded-xl border border-slate-700/80 bg-slate-800/60 p-3">
+          <div class="font-display font-bold text-xs text-sky-300">Perisai Cairan Basa</div>
+          <p class="text-[11px] text-slate-300 mt-1 leading-snug">Ambil buffer prostat di Level 2 untuk menetralkan Zona Asam (pH rendah) di Level 3.</p>
+        </div>
+        <div class="rounded-xl border border-slate-700/80 bg-slate-800/60 p-3">
+          <div class="font-display font-bold text-xs text-amber-300">Hyper-Motility Mode</div>
+          <p class="text-[11px] text-slate-300 mt-1 leading-snug">Raih 5 molekul energi beruntun tanpa kena hambatan untuk Skor 2x &amp; kebal hambatan ringan.</p>
+        </div>
+      </div>
+
+      <!-- Controls & Start CTA -->
+      <div class="mt-4 pt-3.5 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="text-xs text-slate-400 space-y-1">
+          <div><strong class="text-slate-200">Desktop:</strong> Panah <span class="font-mono text-white">↑/↓</span> atau <span class="font-mono text-white">W/S</span> pindah jalur · <span class="font-mono text-cyan-300">Spasi</span> ATP Boost</div>
+          <div><strong class="text-slate-200">Layar Sentuh:</strong> Geser (Swipe) atas/bawah · Tap tombol ATP Boost</div>
+        </div>
+        <button id="btnStartGame" type="button" class="px-6 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-display font-bold text-sm sm:text-base transition-colors whitespace-nowrap cursor-pointer">
+          Mulai Ekspedisi
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. GUIDE MODAL (Accessible Anytime) -->
+    <div id="modalGuide" class="hidden bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-5 sm:p-6 max-h-[90dvh] overflow-y-auto modal-scroll shadow-2xl">
+      <div class="flex items-center justify-between gap-4 border-b border-slate-800 pb-3">
+        <h2 class="font-display font-bold text-lg sm:text-xl text-white">Panduan Biologi &amp; Tahapan Level</h2>
+        <button id="btnCloseGuide" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200 cursor-pointer">
+          Tutup
+        </button>
+      </div>
+
+      <div class="space-y-2.5 mt-4 text-xs text-slate-300">
+        <div class="rounded-xl border border-slate-700/80 bg-slate-800/50 p-3">
+          <div class="font-display font-bold text-cyan-300">Level 1 · Tubulus Seminiferus &amp; Epididimis</div>
+          <p class="mt-0.5 leading-relaxed">Tahap pematangan sel gamet agar memiliki motilitas. Hindari suhu tinggi (&gt;35°C) karena merusak enzim dan menurunkan kemampuan bergerak.</p>
+        </div>
+        <div class="rounded-xl border border-slate-700/80 bg-slate-800/50 p-3">
+          <div class="font-display font-bold text-sky-300">Level 2 · Vas Deferens &amp; Kelenjar Aksesori</div>
+          <p class="mt-0.5 leading-relaxed">Vesikula seminalis menyuplai Fruktosa (sumber ATP), sedangkan kelenjar prostat menyekresikan cairan basa penyangga pH sebagai perisai pelindung.</p>
+        </div>
+        <div class="rounded-xl border border-slate-700/80 bg-slate-800/50 p-3">
+          <div class="font-display font-bold text-violet-300">Level 3 · Vagina &amp; Serviks</div>
+          <p class="mt-0.5 leading-relaxed">Lingkungan vagina bersifat asam (pH ~3,8–4,5). Manfaatkan perisai basa dari Level 2 dan pilih celah lendir serviks yang terbuka saat masa subur.</p>
+        </div>
+        <div class="rounded-xl border border-slate-700/80 bg-slate-800/50 p-3">
+          <div class="font-display font-bold text-rose-300">Level 4 · Rongga Uterus</div>
+          <p class="mt-0.5 leading-relaxed">Kontraksi otot polos miometrium dan sel makrofag sistem imun alami akan mengeliminasi sel yang lambat. Gunakan perpindahan jalur &amp; ATP Boost!</p>
+        </div>
+        <div class="rounded-xl border border-slate-700/80 bg-slate-800/50 p-3">
+          <div class="font-display font-bold text-amber-300">Level 5 · Tuba Fallopi &amp; Zona Pelusida (Boss Stage)</div>
+          <p class="mt-0.5 leading-relaxed">Sel mengalami kapasitasi lalu melepaskan enzim akrosom (hialuronidase &amp; akrosin) melalui mini-game ketepatan waktu untuk menembus korona radiata dan zona pelusida ovum.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. LEVEL TRANSITION / ORGAN FACT CARD MODAL -->
+    <div id="modalTransition" class="hidden bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full p-5 sm:p-6 max-h-[90dvh] overflow-y-auto modal-scroll shadow-2xl">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <p id="transKicker" class="text-xs font-semibold text-emerald-300">Tahap Selesai</p>
+          <h2 id="transTitle" class="font-display font-extrabold text-xl sm:text-2xl text-white mt-0.5">Epididimis Tuntas!</h2>
+        </div>
+        <div class="text-right font-mono tabular-nums">
+          <div class="text-[10px] text-slate-400 uppercase">Skor Saat Ini</div>
+          <div id="transScore" class="text-lg font-bold text-cyan-300">0</div>
+        </div>
+      </div>
+
+      <!-- Organ Fact Card -->
+      <div class="mt-4 rounded-xl border border-cyan-500/40 bg-cyan-950/35 p-4">
+        <div class="text-[11px] font-semibold text-cyan-300 uppercase tracking-wider">Kartu Fakta Organ</div>
+        <h3 id="factOrganName" class="font-display font-bold text-base sm:text-lg text-white mt-1">Epididimis</h3>
+        <p id="factOrganDesc" class="text-xs sm:text-sm text-slate-200 mt-1.5 leading-relaxed"></p>
+      </div>
+
+      <!-- Next Stage Preview -->
+      <div class="mt-3.5 rounded-xl border border-slate-700/80 bg-slate-800/60 p-3.5">
+        <div id="nextStageLabel" class="font-display font-bold text-sm text-amber-300">Berikutnya: Level 2</div>
+        <p id="nextStageHint" class="text-xs text-slate-300 mt-1 leading-relaxed"></p>
+      </div>
+
+      <button id="btnNextLevel" type="button" class="w-full mt-5 py-3 px-5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-display font-bold text-sm sm:text-base transition-colors cursor-pointer">
+        Lanjutkan Perjalanan
+      </button>
+    </div>
+
+    <!-- 4. PAUSE MODAL -->
+    <div id="modalPause" class="hidden bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl">
+      <h2 class="font-display font-bold text-xl text-white">Simulasi Dijeda</h2>
+      <p id="pauseOrganLabel" class="text-xs text-slate-400 mt-1">Level 1 · Tubulus Seminiferus</p>
+      <div class="flex flex-col sm:flex-row gap-2.5 mt-5">
+        <button id="btnResume" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-display font-bold text-sm cursor-pointer">
+          Lanjutkan
+        </button>
+        <button id="btnRestartPause" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-display font-bold text-sm cursor-pointer">
+          Ulangi Game
+        </button>
+      </div>
+    </div>
+
+    <!-- 5. GAME OVER / VICTORY MODAL -->
+    <div id="modalEndGame" class="hidden bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full p-5 sm:p-6 max-h-[92dvh] overflow-y-auto modal-scroll shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p id="endKicker" class="text-xs font-semibold text-rose-400">Energi ATP Habis</p>
+          <h2 id="endTitle" class="font-display font-extrabold text-xl sm:text-2xl text-white mt-0.5">Perjalanan Terhenti</h2>
+        </div>
+        <div id="endIconBadge" class="w-11 h-11 rounded-xl bg-slate-800 border border-slate-600 flex items-center justify-center shrink-0 text-xl">
+          🧬
+        </div>
+      </div>
+
+      <!-- Predikat Biologi & Skor Akhir -->
+      <div class="mt-4 rounded-xl border border-amber-400/40 bg-amber-950/25 p-4 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[11px] font-semibold text-amber-300 uppercase tracking-wider">Predikat Biologi</div>
+          <div id="endRankTitle" class="font-display font-extrabold text-lg sm:text-xl text-white mt-0.5">Asisten Lab</div>
+          <p id="endRankNote" class="text-xs text-slate-300 mt-0.5"></p>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="text-[11px] text-slate-400">Skor Akhir</div>
+          <div id="endFinalScore" class="font-mono font-bold text-2xl text-cyan-300 tabular-nums">0</div>
+        </div>
+      </div>
+
+      <!-- Biological Diagnosis / Final Fact -->
+      <div id="endBioCard" class="mt-3.5 rounded-xl border border-slate-700 bg-slate-800/70 p-3.5">
+        <div id="endBioHeading" class="text-xs font-bold text-rose-300">Analisis Penyebab Biologis</div>
+        <p id="endBioText" class="text-xs sm:text-sm text-slate-200 mt-1 leading-relaxed"></p>
+      </div>
+
+      <!-- Stats Summary -->
+      <div class="grid grid-cols-3 gap-2.5 mt-3.5">
+        <div class="rounded-xl border border-slate-700/80 bg-slate-800/50 p-2.5 text-center">
+          <div class="text-[11px] text-slate-400">Level Dicapai</div>
+          <div id="endStatLevel" class="font-mono font-bold text-base text-white tabular-nums mt-0.5">1 / 5</div>
+        </div>
+        <div class="rounded-xl border border-slate-700/80 bg-slate-800/50 p-2.5 text-center">
+          <div class="text-[11px] text-slate-400">Molekul Diambil</div>
+          <div id="endStatPickups" class="font-mono font-bold text-base text-emerald-300 tabular-nums mt-0.5">0</div>
+        </div>
+        <div class="rounded-xl border border-slate-700/80 bg-slate-800/50 p-2.5 text-center">
+          <div class="text-[11px] text-slate-400">Max Combo</div>
+          <div id="endStatCombo" class="font-mono font-bold text-base text-amber-300 tabular-nums mt-0.5">0</div>
+        </div>
+      </div>
+
+      <button id="btnPlayAgain" type="button" class="w-full mt-5 py-3 px-5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-display font-bold text-sm sm:text-base transition-colors cursor-pointer">
+        Main Lagi
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ==================== GAME ENGINE, VECTOR GRAPHICS & WEB AUDIO ==================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* ----------------------------------------------------------------------
+       * 1. WEB AUDIO API SYNTHESIZER (Efek Suara Ilmiah Halus Tanpa Aset)
+       * -------------------------------------------------------------------- */
+      class LabAudioEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+        ensureContext() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+        playBloop(combo = 1, isHyper = false) {
+          if (this.muted) return;
+          this.ensureContext();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const scale = [440, 493.88, 554.37, 659.25, 739.99, 880];
+          const baseFreq = scale[Math.min(combo - 1, scale.length - 1)] || 440;
+
+          osc.type = isHyper ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(baseFreq * 0.85, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.35, now + 0.09);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.13, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        }
+        playShieldCollect() {
+          if (this.muted) return;
+          this.ensureContext();
+          if (!this.ctx) return;
+          this.tone(587.33, 0.12, 'sine', 0.11, 0);
+          this.tone(880, 0.16, 'sine', 0.11, 0.05);
+        }
+        playShieldNeutralize() {
+          if (this.muted) return;
+          this.ensureContext();
+          if (!this.ctx) return;
+          this.tone(659.25, 0.09, 'triangle', 0.12, 0);
+          this.tone(987.77, 0.15, 'sine', 0.11, 0.04);
+        }
+        playWhoosh() {
+          if (this.muted) return;
+          this.ensureContext();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const bufferSize = Math.floor(this.ctx.sampleRate * 0.24);
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+          }
+
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(380, now);
+          filter.frequency.exponentialRampToValueAtTime(1600, now + 0.18);
+          filter.Q.value = 1.8;
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(now);
+        }
+        playAcidWarning() {
+          if (this.muted) return;
+          this.ensureContext();
+          if (!this.ctx) return;
+          this.tone(240, 0.14, 'triangle', 0.11, 0);
+          this.tone(195, 0.18, 'sine', 0.11, 0.09);
+        }
+        playDamage() {
+          if (this.muted) return;
+          this.ensureContext();
+          if (!this.ctx) return;
+          this.tone(160, 0.15, 'sawtooth', 0.09, 0);
+          this.tone(110, 0.22, 'triangle', 0.1, 0.06);
+        }
+        playHyperStart() {
+          if (this.muted) return;
+          this.ensureContext();
+          if (!this.ctx) return;
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            this.tone(f, 0.18, 'triangle', 0.11, i * 0.055);
+          });
+        }
+        playLevelComplete() {
+          if (this.muted) return;
+          this.ensureContext();
+          if (!this.ctx) return;
+          [440, 554.37, 659.25, 880].forEach((f, i) => {
+            this.tone(f, 0.2, 'sine', 0.12, i * 0.075);
+          });
+        }
+        playAcrosomeHit() {
+          if (this.muted) return;
+          this.ensureContext();
+          if (!this.ctx) return;
+          this.tone(740, 0.11, 'triangle', 0.14, 0);
+          this.tone(1108.73, 0.18, 'sine', 0.12, 0.05);
+        }
+        playFertilizationFanfare() {
+          if (this.muted) return;
+          this.ensureContext();
+          if (!this.ctx) return;
+          const chord = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+          chord.forEach((f, i) => {
+            this.tone(f, 0.42, i % 2 === 0 ? 'triangle' : 'sine', 0.13, i * 0.08);
+          });
+        }
+        tone(freq, duration, type = 'sine', vol = 0.12, delay = 0) {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+      }
+
+      const audio = new LabAudioEngine();
+
+      /* ----------------------------------------------------------------------
+       * 2. CURRICULUM LEVEL DEFINITIONS (5 BIOLOGICAL STAGES)
+       * -------------------------------------------------------------------- */
+      const LEVELS = [
+        {
+          id: 1,
+          name: 'Tubulus Seminiferus & Epididimis',
+          shortTitle: 'Pematangan Sel Gamet',
+          objective: 'Kumpulkan Nutrisi & Faktor Pematangan (ATP) · Hindari Suhu Tinggi (>35°C)',
+          speed: 255,
+          length: 2800,
+          spawnInterval: 1.05,
+          passiveDrain: 1.35,
+          bgTop: '#0b1530',
+          bgBottom: '#15224a',
+          wallColor: '#312e81',
+          accentColor: '#38bdf8',
+          organFactTitle: 'Epididimis & Tubulus Seminiferus',
+          organFactText: 'Tubulus seminiferus adalah tempat pembentukan sel gamet (spermatogenesis), sedangkan epididimis berfungsi sebagai tempat pematangan dan penyimpanan sementara hingga sel gamet memiliki motilitas aktif.',
+          nextHint: 'Siap memasuki Vas Deferens! Kumpulkan Fruktosa dari vesikula seminalis dan Cairan Basa dari kelenjar prostat untuk bekal menghadapi lingkungan asam.',
+        },
+        {
+          id: 2,
+          name: 'Vas Deferens & Kelenjar Aksesori',
+          shortTitle: 'Persiapan Cairan Semen',
+          objective: 'Ambil Fruktosa (ATP) & Cairan Basa Prostat · Hindari Suhu & Kontraksi Sempit',
+          speed: 325,
+          length: 3600,
+          spawnInterval: 0.88,
+          passiveDrain: 1.65,
+          bgTop: '#0d1938',
+          bgBottom: '#1b2654',
+          wallColor: '#1e3a8a',
+          accentColor: '#0ea5e9',
+          organFactTitle: 'Vesikula Seminalis & Kelenjar Prostat',
+          organFactText: 'Vesikula seminalis menghasilkan cairan kaya fruktosa sebagai sumber energi ATP utama, sementara kelenjar prostat menyekresikan cairan basa penyangga untuk melindungi gamet dari kondisi asam.',
+          nextHint: 'Peringatan pH Rendah! Di Vagina & Serviks, gunakan Perisai Basa untuk menetralkan Zona Asam dan pilih celah Lendir Serviks saat masa subur.',
+        },
+        {
+          id: 3,
+          name: 'Vagina & Serviks',
+          shortTitle: 'Tantangan pH & Lendir',
+          objective: 'Netralkan Zona Asam dengan Perisai Basa · Lewati Celah Lendir Masa Subur',
+          speed: 375,
+          length: 4200,
+          spawnInterval: 0.82,
+          passiveDrain: 1.85,
+          bgTop: '#161133',
+          bgBottom: '#2b1644',
+          wallColor: '#701a75',
+          accentColor: '#e879f9',
+          organFactTitle: 'Vagina & Lendir Serviks (Masa Subur)',
+          organFactText: 'Lingkungan vagina memiliki pH asam (~3,8–4,5) sebagai pertahanan alami terhadap patogen. Saat masa subur (ovulasi), lendir serviks menjadi lebih encer dan membentuk celah terbuka agar gamet dapat melintas.',
+          nextHint: 'Memasuki Rongga Uterus dengan kecepatan tinggi! Bersiaplah menghindari gelombang kontraksi miometrium dan sel imun makrofag.',
+        },
+        {
+          id: 4,
+          name: 'Rongga Uterus',
+          shortTitle: 'Kontraksi & Imunitas',
+          objective: 'Hindari Gelombang Kontraksi Miometrium & Sel Makrofag · Gunakan ATP Boost!',
+          speed: 445,
+          length: 4900,
+          spawnInterval: 0.72,
+          passiveDrain: 2.1,
+          bgTop: '#1c102b',
+          bgBottom: '#351537',
+          wallColor: '#881337',
+          accentColor: '#fb7185',
+          organFactTitle: 'Miometrium Uterus & Sistem Imun',
+          organFactText: 'Dinding otot polos rahim (miometrium) membantu mendorong perjalanan melalui kontraksi ritmis, sementara sel makrofag sistem imun alami menyeleksi sel gamet yang lemah atau rusak.',
+          nextHint: 'Tahap Puncak (Boss Stage): Ampula Tuba Fallopi! Lakukan kapasitasi, capai Ovum, lalu jalankan Reaksi Akrosom tepat waktu untuk fertilisasi.',
+        },
+        {
+          id: 5,
+          name: 'Tuba Fallopi & Zona Pelusida',
+          shortTitle: 'Kapasitasi & Fertilisasi',
+          objective: 'Ambil Enzim Kapasitasi menuju Ovum lalu selesaikan Reaksi Akrosom!',
+          speed: 485,
+          length: 4800,
+          spawnInterval: 0.68,
+          passiveDrain: 2.0,
+          bgTop: '#0f1638',
+          bgBottom: '#1f1e4f',
+          wallColor: '#4338ca',
+          accentColor: '#22d3ee',
+          organFactTitle: 'Ampula Tuba Fallopi & Fertilisasi',
+          organFactText: 'Di tuba fallopi terjadi kapasitasi yang mengaktifkan kepala akrosom. Enzim hialuronidase dan akrosin melarutkan korona radiata serta zona pelusida sehingga inti sel gamet (n) dan ovum (n) berfusi membentuk zigot (2n).',
+          nextHint: '',
+        },
+      ];
+
+      /* ----------------------------------------------------------------------
+       * 3. DOM ELEMENTS & STATE MACHINE
+       * -------------------------------------------------------------------- */
+      const el = {
+        canvas: document.getElementById('gameCanvas'),
+        wrapper: document.getElementById('canvasWrapper'),
+        hudOrganText: document.getElementById('hudOrganText'),
+        hudHyperLabel: document.getElementById('hudHyperLabel'),
+        hudAtpStatus: document.getElementById('hudAtpStatus'),
+        hudAtpBar: document.getElementById('hudAtpBar'),
+        hudDistPct: document.getElementById('hudDistPct'),
+        hudDistBar: document.getElementById('hudDistBar'),
+        hudDistMobile: document.getElementById('hudDistMobile'),
+        hudShieldCount: document.getElementById('hudShieldCount'),
+        hudShieldMobile: document.getElementById('hudShieldMobile'),
+        hudComboCount: document.getElementById('hudComboCount'),
+        hudComboMobile: document.getElementById('hudComboMobile'),
+        hudScore: document.getElementById('hudScore'),
+        subStageObjective: document.getElementById('subStageObjective'),
+        boostBarDesktop: document.getElementById('boostBarDesktop'),
+        boostStatusDesktop: document.getElementById('boostStatusDesktop'),
+        boostStatusMobile: document.getElementById('boostStatusMobile'),
+        liveBanner: document.getElementById('liveBanner'),
+        liveBannerBox: document.getElementById('liveBannerBox'),
+        liveBannerText: document.getElementById('liveBannerText'),
+        bossControlOverlay: document.getElementById('bossControlOverlay'),
+        btnAcrosomeStrike: document.getElementById('btnAcrosomeStrike'),
+
+        // Modals
+        modalBackdrop: document.getElementById('modalBackdrop'),
+        modalTitle: document.getElementById('modalTitle'),
+        modalGuide: document.getElementById('modalGuide'),
+        modalTransition: document.getElementById('modalTransition'),
+        modalPause: document.getElementById('modalPause'),
+        modalEndGame: document.getElementById('modalEndGame'),
+
+        // Transition fields
+        transKicker: document.getElementById('transKicker'),
+        transTitle: document.getElementById('transTitle'),
+        transScore: document.getElementById('transScore'),
+        factOrganName: document.getElementById('factOrganName'),
+        factOrganDesc: document.getElementById('factOrganDesc'),
+        nextStageLabel: document.getElementById('nextStageLabel'),
+        nextStageHint: document.getElementById('nextStageHint'),
+
+        // Pause fields
+        pauseOrganLabel: document.getElementById('pauseOrganLabel'),
+
+        // End game fields
+        endKicker: document.getElementById('endKicker'),
+        endTitle: document.getElementById('endTitle'),
+        endIconBadge: document.getElementById('endIconBadge'),
+        endRankTitle: document.getElementById('endRankTitle'),
+        endRankNote: document.getElementById('endRankNote'),
+        endFinalScore: document.getElementById('endFinalScore'),
+        endBioCard: document.getElementById('endBioCard'),
+        endBioHeading: document.getElementById('endBioHeading'),
+        endBioText: document.getElementById('endBioText'),
+        endStatLevel: document.getElementById('endStatLevel'),
+        endStatPickups: document.getElementById('endStatPickups'),
+        endStatCombo: document.getElementById('endStatCombo'),
+
+        // Buttons
+        btnStartGame: document.getElementById('btnStartGame'),
+        btnGuide: document.getElementById('btnGuide'),
+        btnCloseGuide: document.getElementById('btnCloseGuide'),
+        btnMute: document.getElementById('btnMute'),
+        iconAudioOn: document.getElementById('iconAudioOn'),
+        iconAudioOff: document.getElementById('iconAudioOff'),
+        btnPause: document.getElementById('btnPause'),
+        iconPause: document.getElementById('iconPause'),
+        iconPlay: document.getElementById('iconPlay'),
+        btnResume: document.getElementById('btnResume'),
+        btnRestartPause: document.getElementById('btnRestartPause'),
+        btnNextLevel: document.getElementById('btnNextLevel'),
+        btnPlayAgain: document.getElementById('btnPlayAgain'),
+        btnBoostDesktop: document.getElementById('btnBoostDesktop'),
+        btnTouchUp: document.getElementById('btnTouchUp'),
+        btnTouchDown: document.getElementById('btnTouchDown'),
+        btnTouchBoost: document.getElementById('btnTouchBoost'),
+      };
+
+      const ctx = el.canvas.getContext('2d');
+
+      const game = {
+        state: 'TITLE', // TITLE | PLAYING | PAUSED | TRANSITION | BOSS_MINIGAME | VICTORY_ANIM | GAME_OVER
+        prevStateBeforeGuide: 'TITLE',
+        prevStateBeforePause: 'PLAYING',
+        levelIndex: 0,
+        score: 0,
+        atp: 100,
+        maxAtp: 100,
+        shields: 0,
+        maxShields: 5,
+        combo: 0,
+        maxCombo: 0,
+        pickupsCollected: 0,
+        hyperTimer: 0,
+        distance: 0,
+        boostTimer: 0,
+        boostCooldown: 0,
+        invulnTimer: 0,
+        lane: 1, // 0 = Atas, 1 = Tengah, 2 = Bawah
+        visualY: 0,
+        tiltAngle: 0,
+        time: 0,
+        spawnTimer: 0,
+        lastHazardReason: '',
+        capacitationLevel: 0,
+
+        entities: [],
+        particles: [],
+        floatingTexts: [],
+        bgNodes: [],
+
+        // Canvas metrics
+        width: 800,
+        height: 450,
+        dpr: 1,
+
+        // Boss Mini-Game state
+        boss: {
+          step: 0, // 0: Korona Radiata, 1: Zona Pelusida, 2: Fusi Membran
+          timer: 20.0,
+          maxTimer: 20.0,
+          cursor: 0.2,
+          dir: 1,
+          speed: 1.05,
+          targetStart: 0.38,
+          targetWidth: 0.24,
+          feedbackFlash: 0,
+          feedbackColor: '#22d3ee',
+          victoryTimer: 0,
+          stepsInfo: [
+            {
+              title: 'Langkah 1/3 · Korona Radiata',
+              enzyme: 'Enzim Hialuronidase',
+              speed: 1.05,
+              width: 0.24,
+              desc: 'Lepaskan hialuronidase tepat di zona target untuk menembus sel folikel luar!',
+            },
+            {
+              title: 'Langkah 2/3 · Zona Pelusida',
+              enzyme: 'Enzim Akrosin',
+              speed: 1.42,
+              width: 0.18,
+              desc: 'Aktifkan akrosin untuk melarutkan lapisan glikoprotein pelindung ovum!',
+            },
+            {
+              title: 'Langkah 3/3 · Fusi Membran (Singami)',
+              enzyme: 'Penyatuan Inti (n + n → 2n)',
+              speed: 1.72,
+              width: 0.15,
+              desc: 'Kunci fusi membran plasma untuk membentuk Zigot diploid (2n)!',
+            },
+          ],
+        },
+      };
+
+      /* ----------------------------------------------------------------------
+       * 4. CANVAS RESIZING & BACKGROUND ORGANELLES INIT
+       * -------------------------------------------------------------------- */
+      function initBgNodes() {
+        game.bgNodes = [];
+        for (let i = 0; i < 34; i++) {
+          game.bgNodes.push({
+            x: Math.random(),
+            y: Math.random(),
+            r: 4 + Math.random() * 18,
+            speed: 0.08 + Math.random() * 0.28,
+            alpha: 0.04 + Math.random() * 0.09,
+            type: i % 3,
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        const rect = el.wrapper.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        game.width = Math.max(300, Math.floor(rect.width));
+        game.height = Math.max(220, Math.floor(rect.height));
+        game.dpr = dpr;
+
+        el.canvas.width = Math.floor(game.width * dpr);
+        el.canvas.height = Math.floor(game.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        if (game.visualY === 0) {
+          game.visualY = getLaneY(game.lane);
+        }
+      }
+
+      function getLaneY(laneIdx) {
+        const margin = game.height * 0.17;
+        const usable = game.height - margin * 2;
+        const step = usable / 2;
+        return margin + laneIdx * step;
+      }
+
+      /* ----------------------------------------------------------------------
+       * 5. LIVE TOAST & PARTICLE FX HELPERS
+       * -------------------------------------------------------------------- */
+      let bannerTimeout = null;
+      function showLiveBanner(text, tone = 'info') {
+        clearTimeout(bannerTimeout);
+        el.liveBannerText.textContent = text;
+        el.liveBannerBox.className = 'rounded-lg px-3.5 py-1.5 text-center shadow-lg border ';
+        if (tone === 'warn') {
+          el.liveBannerBox.className += 'bg-rose-950/95 border-rose-500/70 text-rose-100';
+        } else if (tone === 'shield') {
+          el.liveBannerBox.className += 'bg-sky-950/95 border-sky-400/70 text-sky-100';
+        } else if (tone === 'hyper') {
+          el.liveBannerBox.className += 'bg-amber-950/95 border-amber-400/80 text-amber-100';
+        } else {
+          el.liveBannerBox.className += 'bg-slate-900/95 border-cyan-500/60 text-cyan-100';
+        }
+        el.liveBanner.classList.remove('opacity-0');
+        el.liveBanner.classList.add('opacity-100');
+
+        bannerTimeout = setTimeout(() => {
+          el.liveBanner.classList.remove('opacity-100');
+          el.liveBanner.classList.add('opacity-0');
+        }, 1750);
+      }
+
+      function spawnParticles(x, y, color, count = 12, speedScale = 1) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+          const speed = (55 + Math.random() * 140) * speedScale;
+          game.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            r: 2 + Math.random() * 3.5,
+            life: 0.45 + Math.random() * 0.35,
+            maxLife: 0.8,
+            color,
+          });
+        }
+      }
+
+      function spawnFloatingText(x, y, text, color = '#67e8f9') {
+        game.floatingTexts.push({
+          x,
+          y,
+          text,
+          color,
+          life: 0.9,
+          maxLife: 0.9,
+        });
+      }
+
+      function triggerShake() {
+        el.wrapper.classList.remove('shake-impact');
+        void el.wrapper.offsetWidth;
+        el.wrapper.classList.add('shake-impact');
+      }
+
+      /* ----------------------------------------------------------------------
+       * 6. MODAL MANAGEMENT & HUD SYNC
+       * -------------------------------------------------------------------- */
+      function hideAllModals() {
+        el.modalTitle.classList.add('hidden');
+        el.modalGuide.classList.add('hidden');
+        el.modalTransition.classList.add('hidden');
+        el.modalPause.classList.add('hidden');
+        el.modalEndGame.classList.add('hidden');
+      }
+
+      function showModal(modalEl) {
+        hideAllModals();
+        el.modalBackdrop.classList.remove('hidden');
+        modalEl.classList.remove('hidden');
+      }
+
+      function closeModalBackdrop() {
+        hideAllModals();
+        el.modalBackdrop.classList.add('hidden');
+      }
+
+      function updateHUD() {
+        const lvl = LEVELS[game.levelIndex];
+        el.hudOrganText.textContent = `Level ${lvl.id} · ${lvl.name}`;
+        el.subStageObjective.textContent = lvl.objective;
+
+        const atpPct = Math.max(0, Math.min(100, Math.round(game.atp)));
+        let atpLabel = 'Optimal';
+        let barClass = 'h-full transition-all duration-150 ';
+        let textClass = 'font-mono font-semibold tabular-nums whitespace-nowrap ';
+
+        if (atpPct > 55) {
+          atpLabel = 'Optimal';
+          barClass += 'bg-gradient-to-r from-emerald-500 to-cyan-400';
+          textClass += 'text-emerald-300';
+        } else if (atpPct > 28) {
+          atpLabel = 'Menurun';
+          barClass += 'bg-gradient-to-r from-amber-500 to-yellow-400';
+          textClass += 'text-amber-300';
+        } else {
+          atpLabel = 'Kritis!';
+          barClass += 'bg-gradient-to-r from-rose-600 to-orange-500';
+          textClass += 'text-rose-400';
+        }
+
+        el.hudAtpBar.style.width = `${atpPct}%`;
+        el.hudAtpBar.className = barClass;
+        el.hudAtpStatus.className = textClass;
+        el.hudAtpStatus.textContent = `${atpPct}% ${atpLabel}`;
+
+        const distPct = Math.min(100, Math.round((game.distance / lvl.length) * 100));
+        el.hudDistBar.style.width = `${distPct}%`;
+        el.hudDistPct.textContent = `${distPct}%`;
+        el.hudDistMobile.textContent = `${distPct}%`;
+
+        el.hudShieldCount.textContent = game.shields;
+        el.hudShieldMobile.textContent = game.shields;
+
+        const isHyper = game.hyperTimer > 0;
+        if (isHyper) {
+          document.body.classList.add('hyper-active');
+          el.hudHyperLabel.classList.remove('hidden');
+          el.hudComboCount.textContent = `2x (${game.hyperTimer.toFixed(1)}s)`;
+          el.hudComboMobile.textContent = `2x`;
+        } else {
+          document.body.classList.remove('hyper-active');
+          el.hudHyperLabel.classList.add('hidden');
+          el.hudComboCount.textContent = `${game.combo}/5`;
+          el.hudComboMobile.textContent = `${game.combo}/5`;
+        }
+
+        el.hudScore.textContent = game.score.toLocaleString('id-ID');
+
+        // Boost UI
+        const boostReady = game.boostCooldown <= 0 && game.boostTimer <= 0;
+        const boostPct = game.boostTimer > 0
+          ? 100
+          : game.boostCooldown <= 0
+            ? 100
+            : Math.round(((2.4 - game.boostCooldown) / 2.4) * 100);
+        el.boostBarDesktop.style.width = `${Math.max(0, Math.min(100, boostPct))}%`;
+
+        if (game.boostTimer > 0) {
+          el.boostStatusDesktop.textContent = 'AKTIF!';
+          el.boostStatusMobile.textContent = 'AKTIF';
+        } else if (boostReady) {
+          el.boostStatusDesktop.textContent = 'SIAP';
+          el.boostStatusMobile.textContent = 'SIAP';
+        } else {
+          el.boostStatusDesktop.textContent = `${game.boostCooldown.toFixed(1)}s`;
+          el.boostStatusMobile.textContent = `${game.boostCooldown.toFixed(1)}s`;
+        }
+
+        el.bossControlOverlay.classList.toggle('hidden', game.state !== 'BOSS_MINIGAME');
+      }
+
+      /* ----------------------------------------------------------------------
+       * 7. GAME FLOW & RESET
+       * -------------------------------------------------------------------- */
+      function startNewGame() {
+        audio.ensureContext();
+        game.levelIndex = 0;
+        game.score = 0;
+        game.atp = 100;
+        game.shields = 0;
+        game.combo = 0;
+        game.maxCombo = 0;
+        game.pickupsCollected = 0;
+        game.hyperTimer = 0;
+        game.capacitationLevel = 0;
+        game.lastHazardReason = '';
+        setupLevel(0);
+        closeModalBackdrop();
+        game.state = 'PLAYING';
+        updatePauseButtonIcons();
+        updateHUD();
+        showLiveBanner('Tahap 1: Pematangan di Tubulus Seminiferus & Epididimis', 'info');
+      }
+
+      function setupLevel(idx) {
+        game.levelIndex = idx;
+        game.distance = 0;
+        game.entities = [];
+        game.particles = [];
+        game.floatingTexts = [];
+        game.spawnTimer = 0.45;
+        game.boostTimer = 0;
+        game.boostCooldown = 0;
+        game.invulnTimer = 0.6;
+        game.lane = 1;
+        game.visualY = getLaneY(1);
+        game.tiltAngle = 0;
+        game.atp = Math.min(100, Math.max(game.atp, 72) + (idx > 0 ? 15 : 0));
+
+        if (idx === 4) {
+          game.boss.step = 0;
+          game.boss.timer = 20.0;
+          game.boss.cursor = 0.15;
+          game.boss.dir = 1;
+          game.boss.feedbackFlash = 0;
+          configureBossStep(0);
+        }
+      }
+
+      function configureBossStep(stepIdx) {
+        const info = game.boss.stepsInfo[stepIdx];
+        game.boss.speed = info.speed;
+        game.boss.targetWidth = info.width;
+        game.boss.targetStart = 0.25 + Math.random() * (0.5 - info.width);
+      }
+
+      function advanceToNextLevel() {
+        const nextIdx = game.levelIndex + 1;
+        if (nextIdx >= LEVELS.length) return;
+        setupLevel(nextIdx);
+        closeModalBackdrop();
+        game.state = 'PLAYING';
+        updateHUD();
+        showLiveBanner(`Memasuki Level ${LEVELS[nextIdx].id}: ${LEVELS[nextIdx].name}`, 'info');
+      }
+
+      function completeCurrentLaneStage() {
+        const lvl = LEVELS[game.levelIndex];
+        if (game.levelIndex === 4) {
+          // Enter Level 5 Boss Mini-Game!
+          game.state = 'BOSS_MINIGAME';
+          game.entities = [];
+          game.boss.step = 0;
+          game.boss.timer = 20.0;
+          configureBossStep(0);
+          audio.playLevelComplete();
+          showLiveBanner('Ovum Terjangkau! Lakukan Reaksi Akrosom!', 'hyper');
+          updateHUD();
+          return;
+        }
+
+        // Level 1..4 Transition -> Organ Fact Card
+        game.state = 'TRANSITION';
+        audio.playLevelComplete();
+        el.transKicker.textContent = `Level ${lvl.id} Tuntas · ${lvl.shortTitle}`;
+        el.transTitle.textContent = `${lvl.name} Berhasil Dilewati!`;
+        el.transScore.textContent = game.score.toLocaleString('id-ID');
+        el.factOrganName.textContent = lvl.organFactTitle;
+        el.factOrganDesc.textContent = lvl.organFactText;
+
+        const nextLvl = LEVELS[game.levelIndex + 1];
+        el.nextStageLabel.textContent = `Berikutnya: Level ${nextLvl.id} · ${nextLvl.name}`;
+        el.nextStageHint.textContent = lvl.nextHint;
+        el.btnNextLevel.textContent = `Lanjut ke Level ${nextLvl.id}`;
+
+        updateHUD();
+        showModal(el.modalTransition);
+      }
+
+      function getBiologyRank(score, won) {
+        if (won && score >= 6500) {
+          return {
+            title: 'Master Fisiologi',
+            note: 'Penguasaan luar biasa! Sel gamet berhasil mencapai ovum dengan efisiensi energi dan adaptasi biologis sempurna.',
+          };
+        }
+        if (score >= 5000 || won) {
+          return {
+            title: 'Spesialis Embriologi',
+            note: 'Sangat baik! Kamu memahami cara memanfaatkan nutrisi, cairan basa, dan ketepatan waktu reaksi akrosom.',
+          };
+        }
+        if (score >= 3000) {
+          return {
+            title: 'Analis Sel',
+            note: 'Bagus! Ketahanan motilitas sudah cukup kuat, tinggal pertajam navigasi menghadapi hambatan imunitas.',
+          };
+        }
+        if (score >= 1400) {
+          return {
+            title: 'Asisten Lab',
+            note: 'Cukup baik! Perhatikan cadangan fruktosa dan cairan basa agar tidak kehabisan energi ATP di jalur berikutnya.',
+          };
+        }
+        return {
+          title: 'Asisten Lab Pemula',
+          note: 'Jangan menyerah! Kumpulkan nutrisi ATP lebih konsisten dan hindari zona suhu tinggi maupun pH asam.',
+        };
+      }
+
+      function triggerGameOver(reasonText) {
+        game.state = 'GAME_OVER';
+        document.body.classList.remove('hyper-active');
+        audio.playDamage();
+
+        const lvl = LEVELS[game.levelIndex];
+        const rank = getBiologyRank(game.score, false);
+
+        el.endKicker.textContent = `Gagal di Level ${lvl.id} · ${lvl.name}`;
+        el.endKicker.className = 'text-xs font-semibold text-rose-400';
+        el.endTitle.textContent = 'Motilitas Sel Terhenti';
+        el.endIconBadge.textContent = '🔬';
+        el.endRankTitle.textContent = rank.title;
+        el.endRankNote.textContent = rank.note;
+        el.endFinalScore.textContent = game.score.toLocaleString('id-ID');
+
+        el.endBioCard.className = 'mt-3.5 rounded-xl border border-rose-500/40 bg-rose-950/30 p-3.5';
+        el.endBioHeading.className = 'text-xs font-bold text-rose-300';
+        el.endBioHeading.textContent = 'Penyebab Biologis Kegagalan';
+        el.endBioText.textContent = reasonText || 'Energi ATP habis di tengah saluran reproduksi akibat metabolisme tanpa pasokan nutrisi fruktosa yang cukup.';
+
+        el.endStatLevel.textContent = `${lvl.id} / 5`;
+        el.endStatPickups.textContent = game.pickupsCollected;
+        el.endStatCombo.textContent = game.maxCombo;
+
+        updateHUD();
+        showModal(el.modalEndGame);
+      }
+
+      function triggerVictory() {
+        game.state = 'GAME_OVER'; // Using summary modal
+        document.body.classList.remove('hyper-active');
+
+        const bonus = Math.round(game.atp * 10 + game.boss.timer * 80);
+        game.score += bonus;
+        const rank = getBiologyRank(game.score, true);
+
+        el.endKicker.textContent = 'Tahap 5 Tuntas · Zigot (2n) Terbentuk!';
+        el.endKicker.className = 'text-xs font-semibold text-emerald-300';
+        el.endTitle.textContent = 'Fertilisasi Berhasil!';
+        el.endIconBadge.textContent = '🧬';
+        el.endRankTitle.textContent = rank.title;
+        el.endRankNote.textContent = rank.note;
+        el.endFinalScore.textContent = game.score.toLocaleString('id-ID');
+
+        el.endBioCard.className = 'mt-3.5 rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3.5';
+        el.endBioHeading.className = 'text-xs font-bold text-emerald-300';
+        el.endBioHeading.textContent = 'Kartu Fakta · Fertilisasi & Reaksi Kortikal';
+        el.endBioText.textContent = LEVELS[4].organFactText + ' Setelah satu inti sel gamet masuk, membran ovum segera mengalami reaksi kortikal untuk mencegah polispermia.';
+
+        el.endStatLevel.textContent = '5 / 5';
+        el.endStatPickups.textContent = game.pickupsCollected;
+        el.endStatCombo.textContent = game.maxCombo;
+
+        updateHUD();
+        showModal(el.modalEndGame);
+      }
+
+      /* ----------------------------------------------------------------------
+       * 8. PLAYER INPUT & CONTROLS (KEYBOARD + TOUCH SWIPE + BUTTONS)
+       * -------------------------------------------------------------------- */
+      function moveLane(delta) {
+        if (game.state !== 'PLAYING') return;
+        const nextLane = Math.max(0, Math.min(2, game.lane + delta));
+        if (nextLane !== game.lane) {
+          game.lane = nextLane;
+          game.tiltAngle = delta > 0 ? 0.24 : -0.24;
+        }
+      }
+
+      function activateBoostOrBossAction() {
+        audio.ensureContext();
+        if (game.state === 'BOSS_MINIGAME') {
+          executeBossStrike();
+          return;
+        }
+        if (game.state !== 'PLAYING') return;
+        if (game.boostCooldown > 0 || game.boostTimer > 0) return;
+
+        const isHyper = game.hyperTimer > 0;
+        if (!isHyper && game.atp <= 8) {
+          showLiveBanner('ATP terlalu rendah untuk Boost!', 'warn');
+          return;
+        }
+        if (!isHyper) {
+          game.atp = Math.max(1, game.atp - 4.5);
+        }
+        game.boostTimer = 0.62;
+        game.boostCooldown = 2.4;
+        audio.playWhoosh();
+        spawnParticles(getPlayerX() - 18, game.visualY, '#22d3ee', 10, 1.2);
+        spawnFloatingText(getPlayerX(), game.visualY - 26, 'ATP BOOST!', '#22d3ee');
+      }
+
+      function executeBossStrike() {
+        const b = game.boss;
+        const hit = b.cursor >= b.targetStart && b.cursor <= (b.targetStart + b.targetWidth);
+        const cx = game.width * 0.65;
+        const cy = game.height * 0.44;
+
+        if (hit) {
+          audio.playAcrosomeHit();
+          b.feedbackFlash = 0.45;
+          b.feedbackColor = '#10b981';
+          game.score += 350;
+          spawnParticles(cx, cy, '#22d3ee', 22, 1.4);
+
+          if (b.step < 2) {
+            b.step += 1;
+            configureBossStep(b.step);
+            showLiveBanner(`Berhasil! Lanjut ${b.stepsInfo[b.step].enzyme}`, 'info');
+          } else {
+            // All 3 steps complete -> Victory Animation!
+            game.state = 'VICTORY_ANIM';
+            b.victoryTimer = 1.65;
+            audio.playFertilizationFanfare();
+            spawnParticles(cx, cy, '#facc15', 42, 1.9);
+            spawnParticles(cx, cy, '#34d399', 28, 1.5);
+            updateHUD();
+          }
+        } else {
+          audio.playDamage();
+          b.feedbackFlash = 0.45;
+          b.feedbackColor = '#f43f5e';
+          b.timer = Math.max(0, b.timer - 1.5);
+          game.atp = Math.max(0, game.atp - 10);
+          triggerShake();
+          spawnFloatingText(cx, cy - 30, 'Melenceng! -10 ATP', '#fb7185');
+
+          if (game.atp <= 0) {
+            triggerGameOver('Energi ATP habis saat melakukan reaksi akrosom sebelum berhasil menembus Zona Pelusida ovum.');
+          }
+        }
+      }
+
+      function togglePause() {
+        if (game.state === 'PLAYING' || game.state === 'BOSS_MINIGAME') {
+          game.prevStateBeforePause = game.state;
+          game.state = 'PAUSED';
+          const lvl = LEVELS[game.levelIndex];
+          el.pauseOrganLabel.textContent = `Level ${lvl.id} · ${lvl.name}`;
+          showModal(el.modalPause);
+          updatePauseButtonIcons();
+        } else if (game.state === 'PAUSED') {
+          closeModalBackdrop();
+          game.state = game.prevStateBeforePause || 'PLAYING';
+          updatePauseButtonIcons();
+        }
+      }
+
+      function updatePauseButtonIcons() {
+        const paused = game.state === 'PAUSED';
+        el.iconPause.classList.toggle('hidden', paused);
+        el.iconPlay.classList.toggle('hidden', !paused);
+      }
+
+      // Keyboard Events
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+          e.preventDefault();
+          moveLane(-1);
+        } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+          e.preventDefault();
+          moveLane(1);
+        } else if (e.code === 'Space') {
+          e.preventDefault();
+          if (game.state === 'PLAYING' || game.state === 'BOSS_MINIGAME') {
+            activateBoostOrBossAction();
+          } else if (game.state === 'TRANSITION') {
+            advanceToNextLevel();
+          }
+        } else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+          if (game.state === 'PLAYING' || game.state === 'BOSS_MINIGAME' || game.state === 'PAUSED') {
+            togglePause();
+          }
+        } else if (e.key === 'm' || e.key === 'M') {
+          const muted = audio.toggleMute();
+          el.iconAudioOn.classList.toggle('hidden', muted);
+          el.iconAudioOff.classList.toggle('hidden', !muted);
+        } else if (e.key === 'Enter' && game.state === 'TRANSITION') {
+          advanceToNextLevel();
+        }
+      });
+
+      // Touch Swipe on Canvas
+      let touchStartY = null;
+      let touchSwiped = false;
+      el.canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) {
+          touchStartY = e.touches[0].clientY;
+          touchSwiped = false;
+        }
+      }, { passive: true });
+
+      el.canvas.addEventListener('touchmove', (e) => {
+        if (touchStartY === null || touchSwiped || game.state !== 'PLAYING') return;
+        const dy = e.touches[0].clientY - touchStartY;
+        if (Math.abs(dy) >= 24) {
+          moveLane(dy < 0 ? -1 : 1);
+          touchSwiped = true;
+          touchStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      el.canvas.addEventListener('touchend', () => {
+        if (game.state === 'BOSS_MINIGAME' && !touchSwiped) {
+          executeBossStrike();
+        }
+        touchStartY = null;
+        touchSwiped = false;
+      });
+
+      // Mouse click on canvas during Boss Mini-Game
+      el.canvas.addEventListener('mousedown', () => {
+        if (game.state === 'BOSS_MINIGAME') {
+          executeBossStrike();
+        }
+      });
+
+      // Button Bindings
+      el.btnStartGame.addEventListener('click', startNewGame);
+      el.btnNextLevel.addEventListener('click', advanceToNextLevel);
+      el.btnPlayAgain.addEventListener('click', startNewGame);
+      el.btnResume.addEventListener('click', togglePause);
+      el.btnRestartPause.addEventListener('click', startNewGame);
+      el.btnPause.addEventListener('click', togglePause);
+      el.btnBoostDesktop.addEventListener('click', activateBoostOrBossAction);
+      el.btnTouchUp.addEventListener('click', () => moveLane(-1));
+      el.btnTouchDown.addEventListener('click', () => moveLane(1));
+      el.btnTouchBoost.addEventListener('click', activateBoostOrBossAction);
+      el.btnAcrosomeStrike.addEventListener('click', (e) => {
+        e.stopPropagation();
+        executeBossStrike();
+      });
+
+      el.btnMute.addEventListener('click', () => {
+        const muted = audio.toggleMute();
+        el.iconAudioOn.classList.toggle('hidden', muted);
+        el.iconAudioOff.classList.toggle('hidden', !muted);
+      });
+
+      el.btnGuide.addEventListener('click', () => {
+        if (game.state === 'PLAYING') {
+          game.prevStateBeforeGuide = 'PLAYING';
+          game.state = 'PAUSED';
+        } else {
+          game.prevStateBeforeGuide = game.state;
+        }
+        showModal(el.modalGuide);
+      });
+
+      el.btnCloseGuide.addEventListener('click', () => {
+        if (game.prevStateBeforeGuide === 'TITLE') {
+          showModal(el.modalTitle);
+        } else if (game.prevStateBeforeGuide === 'PLAYING') {
+          closeModalBackdrop();
+          game.state = 'PLAYING';
+        } else if (game.prevStateBeforeGuide === 'TRANSITION') {
+          showModal(el.modalTransition);
+        } else if (game.prevStateBeforeGuide === 'GAME_OVER') {
+          showModal(el.modalEndGame);
+        } else {
+          closeModalBackdrop();
+        }
+      });
+
+      /* ----------------------------------------------------------------------
+       * 9. ENTITY SPAWNER (CURRICULUM-ALIGNED PICKUPS & HAZARDS)
+       * -------------------------------------------------------------------- */
+      function spawnWave() {
+        const lvlId = LEVELS[game.levelIndex].id;
+        const spawnX = game.width + 60;
+
+        // Level 3 special: Fertile Cervical Mucus Gate (2 lanes blocked, 1 lane open!)
+        if (lvlId === 3 && Math.random() < 0.38) {
+          const openLane = Math.floor(Math.random() * 3);
+          for (let l = 0; l < 3; l++) {
+            if (l === openLane) {
+              // Reward collectible inside open fertile passage
+              game.entities.push({
+                kind: Math.random() < 0.4 ? 'buffer' : 'fructose',
+                lane: l,
+                x: spawnX + 8,
+                y: getLaneY(l),
+                r: 17,
+                lightHazard: false,
+                phase: Math.random() * Math.PI * 2,
+              });
+            } else {
+              game.entities.push({
+                kind: 'mucus',
+                lane: l,
+                x: spawnX,
+                y: getLaneY(l),
+                r: 30,
+                lightHazard: true,
+                phase: Math.random() * Math.PI * 2,
+              });
+            }
+          }
+          return;
+        }
+
+        // Level 4 special: Myometrium Contraction Wave (1-2 lanes blocked, at least 1 safe)
+        if (lvlId === 4 && Math.random() < 0.34) {
+          const safeLane = Math.floor(Math.random() * 3);
+          const doubleWave = Math.random() < 0.55;
+          for (let l = 0; l < 3; l++) {
+            if (l !== safeLane && (doubleWave || l === (safeLane + 1) % 3)) {
+              game.entities.push({
+                kind: 'contraction',
+                lane: l,
+                x: spawnX,
+                y: getLaneY(l),
+                r: 31,
+                lightHazard: false,
+                phase: Math.random() * Math.PI * 2,
+              });
+            }
+          }
+          // Spawn a helpful fructose in the safe lane
+          game.entities.push({
+            kind: 'fructose',
+            lane: safeLane,
+            x: spawnX + 4,
+            y: getLaneY(safeLane),
+            r: 16,
+            phase: Math.random() * Math.PI * 2,
+          });
+          return;
+        }
+
+        // Standard balanced wave: 1 collectible + 1 hazard in a different lane (or 2 hazards in higher levels)
+        const lanes = [0, 1, 2].sort(() => Math.random() - 0.5);
+        const itemLane = lanes[0];
+        const hazardLane = lanes[1];
+
+        // Choose level-appropriate collectible
+        let itemKind = 'atp';
+        const r = Math.random();
+        if (lvlId === 1) {
+          itemKind = r < 0.65 ? 'atp' : 'nutrisi';
+        } else if (lvlId === 2) {
+          itemKind = r < 0.45 ? 'fructose' : r < 0.85 ? 'buffer' : 'atp';
+        } else if (lvlId === 3) {
+          itemKind = r < 0.5 ? 'fructose' : r < 0.78 ? 'buffer' : 'atp';
+        } else if (lvlId === 4) {
+          itemKind = r < 0.6 ? 'fructose' : 'atp';
+        } else {
+          itemKind = r < 0.55 ? 'capacitation' : 'fructose';
+        }
+
+        game.entities.push({
+          kind: itemKind,
+          lane: itemLane,
+          x: spawnX,
+          y: getLaneY(itemLane),
+          r: 17,
+          phase: Math.random() * Math.PI * 2,
+        });
+
+        // Choose level-appropriate hazard
+        if (Math.random() < (lvlId === 1 ? 0.78 : 0.92)) {
+          let hazKind = 'heat';
+          let isLight = true;
+          const hr = Math.random();
+
+          if (lvlId === 1) {
+            hazKind = 'heat';
+            isLight = true;
+          } else if (lvlId === 2) {
+            hazKind = hr < 0.55 ? 'heat' : 'constriction';
+            isLight = hazKind === 'heat';
+          } else if (lvlId === 3) {
+            hazKind = hr < 0.65 ? 'acid' : 'mucus';
+            isLight = true;
+          } else if (lvlId === 4) {
+            hazKind = hr < 0.55 ? 'macrophage' : 'contraction';
+            isLight = false;
+          } else {
+            hazKind = hr < 0.52 ? 'macrophage' : 'cilia_trap';
+            isLight = hazKind === 'cilia_trap';
+          }
+
+          game.entities.push({
+            kind: hazKind,
+            lane: hazardLane,
+            x: spawnX + (Math.random() * 40 - 20),
+            y: getLaneY(hazardLane),
+            r: hazKind === 'macrophage' ? 27 : 25,
+            lightHazard: isLight,
+            phase: Math.random() * Math.PI * 2,
+          });
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+       * 10. UPDATE LOOP (60FPS DELTA-TIME SIMULATION)
+       * -------------------------------------------------------------------- */
+      function getPlayerX() {
+        return Math.min(180, game.width * 0.2);
+      }
+
+      function update(dt) {
+        game.time += dt;
+
+        // Ambient background organelles move slowly even on Title screen
+        for (const node of game.bgNodes) {
+          const mult = game.state === 'PLAYING' ? (game.boostTimer > 0 ? 2.2 : 1) : 0.25;
+          node.x -= node.speed * dt * mult;
+          if (node.x < -0.1) {
+            node.x = 1.1;
+            node.y = Math.random();
+          }
+        }
+
+        // Update particles & floating texts
+        for (let i = game.particles.length - 1; i >= 0; i--) {
+          const p = game.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) game.particles.splice(i, 1);
+        }
+        for (let i = game.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = game.floatingTexts[i];
+          ft.y -= 34 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) game.floatingTexts.splice(i, 1);
+        }
+
+        if (game.state === 'VICTORY_ANIM') {
+          game.boss.victoryTimer -= dt;
+          if (game.boss.victoryTimer <= 0) {
+            triggerVictory();
+          }
+          return;
+        }
+
+        if (game.state === 'BOSS_MINIGAME') {
+          const b = game.boss;
+          b.timer -= dt;
+          b.cursor += b.dir * b.speed * dt;
+          if (b.cursor >= 1) {
+            b.cursor = 1;
+            b.dir = -1;
+          } else if (b.cursor <= 0) {
+            b.cursor = 0;
+            b.dir = 1;
+          }
+          if (b.feedbackFlash > 0) b.feedbackFlash -= dt;
+
+          if (b.timer <= 0) {
+            triggerGameOver('Waktu reaksi akrosom habis sebelum enzim hialuronidase dan akrosin berhasil menembus Zona Pelusida ovum.');
+            return;
+          }
+          updateHUD();
+          return;
+        }
+
+        if (game.state !== 'PLAYING') return;
+
+        const lvl = LEVELS[game.levelIndex];
+
+        // Timers
+        if (game.boostTimer > 0) game.boostTimer = Math.max(0, game.boostTimer - dt);
+        if (game.boostCooldown > 0) game.boostCooldown = Math.max(0, game.boostCooldown - dt);
+        if (game.invulnTimer > 0) game.invulnTimer = Math.max(0, game.invulnTimer - dt);
+        if (game.hyperTimer > 0) game.hyperTimer = Math.max(0, game.hyperTimer - dt);
+
+        // Smooth lane interpolation
+        const targetY = getLaneY(game.lane);
+        game.visualY += (targetY - game.visualY) * Math.min(1, 18 * dt);
+        game.tiltAngle += (0 - game.tiltAngle) * Math.min(1, 12 * dt);
+
+        // Speed calculation
+        let speedMult = 1;
+        if (game.hyperTimer > 0) speedMult *= 1.32;
+        if (game.boostTimer > 0) speedMult *= 1.65;
+        const currentSpeed = lvl.speed * speedMult;
+
+        // Progress & Passive ATP drain
+        game.distance += currentSpeed * dt;
+        const drainRate = game.hyperTimer > 0 ? lvl.passiveDrain * 0.4 : lvl.passiveDrain;
+        game.atp = Math.max(0, game.atp - drainRate * dt);
+
+        if (game.atp <= 0) {
+          triggerGameOver(game.lastHazardReason || 'Cadangan energi ATP habis di tengah perjalanan karena kurangnya asupan nutrisi atau fruktosa.');
+          return;
+        }
+
+        if (game.distance >= lvl.length) {
+          completeCurrentLaneStage();
+          return;
+        }
+
+        // Entity spawning (stop spawning right near finish so arrival feels clean)
+        if (game.distance < lvl.length - 360) {
+          game.spawnTimer -= dt * (game.boostTimer > 0 ? 1.3 : 1);
+          if (game.spawnTimer <= 0) {
+            spawnWave();
+            game.spawnTimer = lvl.spawnInterval * (0.85 + Math.random() * 0.35);
+          }
+        }
+
+        // Entity movement & collision
+        const px = getPlayerX();
+        const py = game.visualY;
+        const playerRadius = 18;
+        const isHyper = game.hyperTimer > 0;
+        const scoreMult = isHyper ? 2 : 1;
+
+        for (let i = game.entities.length - 1; i >= 0; i--) {
+          const ent = game.entities[i];
+          ent.x -= currentSpeed * dt;
+          ent.y = getLaneY(ent.lane);
+
+          // Gentle patrolling motion for Macrophage in Level 4-5
+          if (ent.kind === 'macrophage') {
+            ent.y += Math.sin(game.time * 4 + ent.phase) * 10;
+          }
+
+          if (ent.x < -70) {
+            game.entities.splice(i, 1);
+            continue;
+          }
+
+          const dx = ent.x - px;
+          const dy = ent.y - py;
+          const dist = Math.hypot(dx, dy);
+
+          const isPickup = ['atp', 'nutrisi', 'fructose', 'buffer', 'capacitation'].includes(ent.kind);
+
+          if (isPickup) {
+            if (dist < playerRadius + ent.r * 1.15) {
+              handlePickup(ent, scoreMult);
+              game.entities.splice(i, 1);
+            }
+          } else {
+            // Hazard collision (forgiving hitbox)
+            if (dist < playerRadius * 0.78 + ent.r * 0.72) {
+              handleHazardHit(ent, scoreMult);
+              game.entities.splice(i, 1);
+              if (game.atp <= 0) return;
+            }
+          }
+        }
+
+        updateHUD();
+      }
+
+      function handlePickup(ent, scoreMult) {
+        game.pickupsCollected += 1;
+        game.combo += 1;
+        if (game.combo > game.maxCombo) game.maxCombo = game.combo;
+
+        let pts = 100 * scoreMult;
+        let label = '';
+        let color = '#34d399';
+
+        if (ent.kind === 'atp' || ent.kind === 'nutrisi') {
+          game.atp = Math.min(100, game.atp + 14);
+          label = `+14 ATP`;
+          color = '#34d399';
+          audio.playBloop(game.combo, game.hyperTimer > 0);
+        } else if (ent.kind === 'fructose') {
+          game.atp = Math.min(100, game.atp + 18);
+          pts = 120 * scoreMult;
+          label = `+18 ATP Fruktosa`;
+          color = '#fbbf24';
+          audio.playBloop(game.combo, game.hyperTimer > 0);
+        } else if (ent.kind === 'buffer') {
+          game.shields = Math.min(game.maxShields, game.shields + 1);
+          pts = 110 * scoreMult;
+          label = `+1 Perisai Basa`;
+          color = '#38bdf8';
+          audio.playShieldCollect();
+        } else if (ent.kind === 'capacitation') {
+          game.capacitationLevel += 1;
+          game.atp = Math.min(100, game.atp + 15);
+          pts = 140 * scoreMult;
+          label = `Kapasitasi +15 ATP`;
+          color = '#22d3ee';
+          audio.playBloop(game.combo, game.hyperTimer > 0);
+        }
+
+        game.score += pts;
+        spawnParticles(ent.x, ent.y, color, 10, 1);
+        spawnFloatingText(ent.x, ent.y - 12, label, color);
+
+        // Trigger Hyper-Motility Mode on 5 consecutive pickups!
+        if (game.combo >= 5 && game.hyperTimer <= 0) {
+          game.hyperTimer = 6.5;
+          game.combo = 0;
+          audio.playHyperStart();
+          showLiveBanner('HYPER-MOTILITY MODE AKTIF! Skor 2x · Kebal Hambatan Ringan', 'hyper');
+          spawnParticles(getPlayerX(), game.visualY, '#facc15', 22, 1.4);
+        }
+      }
+
+      function handleHazardHit(ent, scoreMult) {
+        // 1. Acid Zone neutralized by Alkaline Buffer Shield!
+        if (ent.kind === 'acid' && game.shields > 0) {
+          game.shields -= 1;
+          game.score += 75 * scoreMult;
+          audio.playShieldNeutralize();
+          spawnParticles(ent.x, ent.y, '#38bdf8', 16, 1.2);
+          spawnFloatingText(ent.x, ent.y - 14, 'pH Dinetralkan! (Perisai Basa)', '#38bdf8');
+          showLiveBanner('Cairan Basa Prostat berhasil menetralkan Zona Asam!', 'shield');
+          return;
+        }
+
+        // 2. Hyper-Motility Mode grants immunity against light hazards!
+        if (game.hyperTimer > 0 && ent.lightHazard) {
+          game.score += 60 * scoreMult;
+          audio.playShieldNeutralize();
+          spawnParticles(ent.x, ent.y, '#facc15', 14, 1.1);
+          spawnFloatingText(ent.x, ent.y - 12, 'Terobos! +' + (60 * scoreMult), '#facc15');
+          return;
+        }
+
+        // 3. Brief invulnerability frames
+        if (game.invulnTimer > 0) return;
+
+        // 4. ATP Boost can slip past heavy mucus/constriction/contraction if timed? Let's allow Boost to halve damage or avoid light hazards, or better: Boost gives slight dodge resilience, while full hits deal damage
+        let damage = 16;
+        let reason = '';
+        let bannerText = '';
+
+        switch (ent.kind) {
+          case 'heat':
+            damage = 16;
+            reason = 'Energi ATP habis akibat paparan suhu tinggi (>35°C) di tubulus/vas deferens yang merusak stabilitas enzim dan motilitas sel gamet.';
+            bannerText = 'Suhu Tinggi (>35°C)! Motilitas menurun (-16 ATP)';
+            audio.playDamage();
+            break;
+          case 'constriction':
+            damage = 17;
+            reason = 'Sel gamet kehabisan ATP setelah membentur penyempitan peristaltik dinding saluran vas deferens.';
+            bannerText = 'Penyempitan Saluran! (-17 ATP)';
+            audio.playDamage();
+            break;
+          case 'acid':
+            damage = 22;
+            reason = 'Energi ATP habis akibat lingkungan pH asam vagina (~4,0) tanpa perlindungan cairan basa dari kelenjar prostat.';
+            bannerText = 'Zona pH Asam! Butuh Perisai Basa (-22 ATP)';
+            audio.playAcidWarning();
+            break;
+          case 'mucus':
+            damage = 18;
+            reason = 'Sel gamet terjebak dalam lendir serviks kental karena gagal memilih celah lendir masa subur.';
+            bannerText = 'Lendir Serviks Kental! Pilih Celah Terbuka (-18 ATP)';
+            audio.playDamage();
+            break;
+          case 'contraction':
+            damage = 20;
+            reason = 'Energi ATP terkuras habis akibat gelombang kontraksi kuat otot dinding rahim (miometrium).';
+            bannerText = 'Kontraksi Miometrium! (-20 ATP)';
+            audio.playDamage();
+            break;
+          case 'macrophage':
+            damage = 25;
+            reason = 'Sel gamet tereliminasi oleh sel makrofag (sistem imun alami) di rongga uterus/tuba fallopi akibat gagal menghindar.';
+            bannerText = 'Diserang Sel Makrofag! (-25 ATP)';
+            audio.playDamage();
+            break;
+          case 'cilia_trap':
+            damage = 17;
+            reason = 'Sel gamet tersangkut pada lipatan mukosa bersilia tuba fallopi hingga energi ATP habis.';
+            bannerText = 'Lipatan Mukosa Bersilia! (-17 ATP)';
+            audio.playDamage();
+            break;
+        }
+
+        // ATP Boost reduces impact by 35% as a rewarding defensive reflex
+        if (game.boostTimer > 0) {
+          damage = Math.round(damage * 0.65);
+        }
+
+        game.lastHazardReason = reason;
+        game.atp = Math.max(0, game.atp - damage);
+        game.combo = 0;
+        game.invulnTimer = 0.85;
+
+        triggerShake();
+        spawnParticles(ent.x, ent.y, '#fb7185', 16, 1.2);
+        spawnFloatingText(ent.x, ent.y - 12, `-${damage} ATP`, '#fb7185');
+        showLiveBanner(bannerText, 'warn');
+
+        if (game.atp <= 0) {
+          triggerGameOver(reason);
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+       * 11. 2D VECTOR MICROSCOPE RENDERER (HTML5 CANVAS)
+       * -------------------------------------------------------------------- */
+      function render() {
+        const w = game.width;
+        const h = game.height;
+        const lvl = LEVELS[game.levelIndex];
+
+        // 1. Microscope Slide Cellular Gradient Backdrop
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, lvl.bgTop);
+        grad.addColorStop(0.5, '#111d42');
+        grad.addColorStop(1, lvl.bgBottom);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // 2. Subtle Microscope Reticle Grid
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+        ctx.lineWidth = 1;
+        const gridSpacing = 48;
+        const offsetX = (game.distance * 0.35) % gridSpacing;
+        ctx.beginPath();
+        for (let x = -offsetX; x < w; x += gridSpacing) {
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+        }
+        for (let y = 0; y < h; y += gridSpacing) {
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+        }
+        ctx.stroke();
+
+        // 3. Floating Depth-of-Field Bokeh Organelles
+        for (const node of game.bgNodes) {
+          const nx = node.x * w;
+          const ny = node.y * h;
+          ctx.beginPath();
+          ctx.arc(nx, ny, node.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(125, 211, 252, ${node.alpha})`;
+          ctx.fill();
+          if (node.type === 0) {
+            ctx.strokeStyle = `rgba(167, 139, 250, ${node.alpha * 1.4})`;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+
+        // Boss Stage or Victory Render Mode
+        if (game.state === 'BOSS_MINIGAME' || game.state === 'VICTORY_ANIM') {
+          renderBossStage(w, h);
+          renderParticlesAndTexts();
+          return;
+        }
+
+        // 4. Anatomical Mucosal Walls (Top & Bottom Lumen Boundaries)
+        renderAnatomicalWalls(w, h, lvl);
+
+        // 5. 3 Subtle Lane Guides (Atas, Tengah, Bawah)
+        const laneNames = ['Jalur Atas', 'Jalur Tengah', 'Jalur Bawah'];
+        for (let l = 0; l < 3; l++) {
+          const ly = getLaneY(l);
+          const isCurrent = l === game.lane && game.state === 'PLAYING';
+          ctx.beginPath();
+          ctx.setLineDash([8, 10]);
+          ctx.moveTo(0, ly);
+          ctx.lineTo(w, ly);
+          ctx.strokeStyle = isCurrent ? 'rgba(34, 211, 238, 0.25)' : 'rgba(148, 163, 184, 0.1)';
+          ctx.lineWidth = isCurrent ? 1.5 : 1;
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.font = '500 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = isCurrent ? 'rgba(103, 232, 249, 0.55)' : 'rgba(148, 163, 184, 0.28)';
+          ctx.textAlign = 'left';
+          ctx.fillText(laneNames[l], 12, ly - 10);
+        }
+
+        // 6. Approaching Giant Ovum preview in Level 5 (last 18% of level)
+        if (lvl.id === 5) {
+          const pct = game.distance / lvl.length;
+          if (pct > 0.80) {
+            const ovumProgress = (pct - 0.80) / 0.20;
+            const ovumX = w + 160 - ovumProgress * 210;
+            drawOvumGraphic(ovumX, h * 0.5, Math.min(h * 0.36, 130), 0);
+          }
+        }
+
+        // 7. Render Entities (Pickups & Hazards)
+        for (const ent of game.entities) {
+          drawEntity(ent);
+        }
+
+        // 8. Render Player (Spermatozoon Vector Diagram)
+        drawSpermatozoon(getPlayerX(), game.visualY, game.tiltAngle);
+
+        // 9. Particles & Floating Labels
+        renderParticlesAndTexts();
+      }
+
+      function renderAnatomicalWalls(w, h, lvl) {
+        const wallH = h * 0.085;
+        const scroll = game.distance * 0.7;
+
+        // Top mucosal wall
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        for (let x = 0; x <= w; x += 24) {
+          const wave = Math.sin((x + scroll) * 0.025) * 6 + Math.cos((x + scroll) * 0.05) * 3;
+          ctx.lineTo(x, wallH + wave);
+        }
+        ctx.lineTo(w, 0);
+        ctx.closePath();
+        ctx.fillStyle = lvl.wallColor;
+        ctx.globalAlpha = 0.55;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = lvl.accentColor;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Bottom mucosal wall
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let x = 0; x <= w; x += 24) {
+          const wave = Math.sin((x + scroll + 40) * 0.025) * 6 + Math.cos((x + scroll) * 0.048) * 3;
+          ctx.lineTo(x, h - wallH - wave);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fillStyle = lvl.wallColor;
+        ctx.globalAlpha = 0.55;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = lvl.accentColor;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Micro cilia hairs in Level 1 (Epididimis) & Level 5 (Tuba Fallopi)
+        if (lvl.id === 1 || lvl.id === 5) {
+          ctx.strokeStyle = 'rgba(165, 243, 252, 0.35)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for (let x = 12 - (scroll % 22); x < w; x += 22) {
+            const sway = Math.sin(game.time * 6 + x * 0.08) * 4;
+            ctx.moveTo(x, wallH);
+            ctx.lineTo(x + sway, wallH + 10);
+            ctx.moveTo(x, h - wallH);
+            ctx.lineTo(x - sway, h - wallH - 10);
+          }
+          ctx.stroke();
+        }
+      }
+
+      function drawSpermatozoon(px, py, angle) {
+        // Blink during invulnerability frames
+        if (game.invulnTimer > 0 && Math.floor(game.time * 16) % 2 === 0) {
+          ctx.globalAlpha = 0.45;
+        }
+
+        const isHyper = game.hyperTimer > 0;
+        const isBoost = game.boostTimer > 0;
+
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(angle);
+
+        // Alkaline Buffer Shield Bubble
+        if (game.shields > 0) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(0, 0, 29, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+
+        // Hyper-Motility Golden-Cyan Aura
+        if (isHyper) {
+          const glow = ctx.createRadialGradient(0, 0, 6, 0, 0, 42);
+          glow.addColorStop(0, 'rgba(250, 204, 21, 0.42)');
+          glow.addColorStop(0.6, 'rgba(34, 211, 238, 0.2)');
+          glow.addColorStop(1, 'rgba(34, 211, 238, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, 42, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Flagellum (Sinusoidal Swimming Tail)
+        const tailFreq = isHyper ? 26 : isBoost ? 24 : 14;
+        const tailAmp = isBoost ? 8.5 : 6.5;
+        const tailLen = isBoost ? 58 : 48;
+        ctx.beginPath();
+        ctx.moveTo(-10, 0);
+        for (let i = 1; i <= 22; i++) {
+          const t = i / 22;
+          const tx = -10 - t * tailLen;
+          const ty = Math.sin(game.time * tailFreq - t * 6.5) * tailAmp * t;
+          ctx.lineTo(tx, ty);
+        }
+        ctx.strokeStyle = isHyper ? '#fde047' : isBoost ? '#67e8f9' : '#bae6fd';
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Midpiece (Mitochondrial Spiral Sheath)
+        ctx.fillStyle = isHyper ? '#facc15' : '#10b981';
+        ctx.beginPath();
+        ctx.roundRect(-12, -4, 10, 8, 3);
+        ctx.fill();
+        ctx.strokeStyle = '#6ee7b7';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-9, -3.5); ctx.lineTo(-7, 3.5);
+        ctx.moveTo(-5, -3.5); ctx.lineTo(-3, 3.5);
+        ctx.stroke();
+
+        // Head (Nucleus)
+        ctx.beginPath();
+        ctx.ellipse(6, 0, 12.5, 8.2, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fill();
+        ctx.strokeStyle = isHyper ? '#facc15' : '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Acrosome Cap (Enzyme Tip)
+        ctx.beginPath();
+        ctx.ellipse(13.5, 0, 5.5, 6.2, 0, -Math.PI * 0.48, Math.PI * 0.48);
+        ctx.fillStyle = game.levelIndex === 4 || isHyper ? '#22d3ee' : '#0ea5e9';
+        ctx.fill();
+
+        // Haploid Nucleus Accent inside Head
+        ctx.beginPath();
+        ctx.ellipse(3.5, 0, 5.2, 3.5, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(99, 102, 241, 0.32)';
+        ctx.fill();
+
+        // Hydrodynamic Boost Wake Lines
+        if (isBoost || isHyper) {
+          ctx.strokeStyle = isHyper ? 'rgba(253, 224, 71, 0.55)' : 'rgba(34, 211, 238, 0.55)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(-18, -14); ctx.lineTo(-42, -14);
+          ctx.moveTo(-18, 14); ctx.lineTo(-42, 14);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+        ctx.globalAlpha = 1;
+      }
+
+      function drawEntity(ent) {
+        const pulse = Math.sin(game.time * 5 + ent.phase) * 2.2;
+        ctx.save();
+        ctx.translate(ent.x, ent.y);
+
+        if (ent.kind === 'atp' || ent.kind === 'nutrisi') {
+          // Glowing ATP Energy Starburst Molecule
+          const r = ent.r + pulse * 0.4;
+          const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, r + 8);
+          glow.addColorStop(0, 'rgba(16, 185, 129, 0.45)');
+          glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, r + 8, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fillStyle = '#065f46';
+          ctx.fill();
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#ecfdf5';
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('ATP', 0, 0.5);
+        } else if (ent.kind === 'fructose') {
+          // Hexagonal Fructose Sugar Molecule
+          const r = ent.r + 1;
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = (Math.PI / 3) * i - Math.PI / 6;
+            const hx = Math.cos(a) * r;
+            const hy = Math.sin(a) * r;
+            if (i === 0) ctx.moveTo(hx, hy);
+            else ctx.lineTo(hx, hy);
+          }
+          ctx.closePath();
+          ctx.fillStyle = '#78350f';
+          ctx.fill();
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#fef3c7';
+          ctx.font = '700 8.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('FRUK', 0, 0.5);
+        } else if (ent.kind === 'buffer') {
+          // Sky-Blue Alkaline Buffer Shield Droplet
+          const r = ent.r + 1;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fillStyle = '#0c4a6e';
+          ctx.fill();
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#e0f2fe';
+          ctx.font = '700 9px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('BASA', 0, 0.5);
+        } else if (ent.kind === 'capacitation') {
+          // Cyan Ca2+ / Enzyme Capacitation Capsule
+          const r = ent.r + pulse * 0.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fillStyle = '#164e63';
+          ctx.fill();
+          ctx.strokeStyle = '#22d3ee';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#cffafe';
+          ctx.font = '700 9px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('Ca²⁺', 0, 0.5);
+        } else if (ent.kind === 'heat') {
+          // High Temperature (>35°C) Thermal Zone
+          const r = ent.r + pulse * 0.8;
+          const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, r + 8);
+          glow.addColorStop(0, 'rgba(249, 115, 22, 0.5)');
+          glow.addColorStop(1, 'rgba(249, 115, 22, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, r + 8, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(124, 45, 18, 0.88)';
+          ctx.fill();
+          ctx.strokeStyle = '#fb923c';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffedd5';
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('>37°C', 0, 0.5);
+        } else if (ent.kind === 'acid') {
+          // Acidic pH Zone
+          const r = ent.r + 3 + pulse * 0.6;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(159, 18, 57, 0.62)';
+          ctx.fill();
+          ctx.strokeStyle = '#fb7185';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 3]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#ffe4e6';
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('pH 4.0', 0, -4);
+          ctx.font = '600 8px "Plus Jakarta Sans", sans-serif';
+          ctx.fillText('ASAM', 0, 8);
+        } else if (ent.kind === 'mucus') {
+          // Fibrous Cervical Mucus Barrier
+          ctx.beginPath();
+          ctx.roundRect(-16, -28, 32, 56, 12);
+          ctx.fillStyle = 'rgba(112, 26, 117, 0.78)';
+          ctx.fill();
+          ctx.strokeStyle = '#e879f9';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Cross-linked glycoprotein fibers
+          ctx.strokeStyle = 'rgba(245, 208, 254, 0.55)';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(-10, -18); ctx.lineTo(10, 12);
+          ctx.moveTo(10, -18); ctx.lineTo(-10, 12);
+          ctx.stroke();
+
+          ctx.fillStyle = '#fae8ff';
+          ctx.font = '700 8.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('LENDIR', 0, 21);
+        } else if (ent.kind === 'constriction' || ent.kind === 'contraction') {
+          // Smooth Muscle Peristaltic / Myometrium Contraction Block
+          const isMyo = ent.kind === 'contraction';
+          ctx.beginPath();
+          ctx.roundRect(-18, -28, 36, 56, 14);
+          ctx.fillStyle = isMyo ? 'rgba(136, 19, 55, 0.85)' : 'rgba(127, 29, 29, 0.82)';
+          ctx.fill();
+          ctx.strokeStyle = '#fda4af';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+
+          // Muscle striation arcs
+          ctx.strokeStyle = 'rgba(254, 205, 211, 0.55)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(0, -8, 10, 0.2, Math.PI - 0.2);
+          ctx.arc(0, 8, 10, Math.PI + 0.2, -0.2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffe4e6';
+          ctx.font = '700 8px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(isMyo ? 'KONTRAKSI' : 'SEMPIT', 0, 22);
+        } else if (ent.kind === 'macrophage') {
+          // Amoeboid Macrophage Phagocyte
+          const r = ent.r;
+          ctx.beginPath();
+          for (let i = 0; i < 12; i++) {
+            const a = (Math.PI * 2 * i) / 12;
+            const wobble = Math.sin(game.time * 5 + i * 1.7 + ent.phase) * 4.5;
+            const px = Math.cos(a) * (r + wobble);
+            const py = Math.sin(a) * (r + wobble);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(153, 27, 27, 0.88)';
+          ctx.fill();
+          ctx.strokeStyle = '#fb7185';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+
+          // Multi-lobed Nucleus inside Macrophage
+          ctx.beginPath();
+          ctx.arc(-5, -2, 7, 0, Math.PI * 2);
+          ctx.arc(5, 3, 6, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(254, 205, 211, 0.45)';
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 8px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('MAKROFAG', 0, r + 13);
+        } else if (ent.kind === 'cilia_trap') {
+          // Dense Tubal Cilia Fold
+          ctx.beginPath();
+          ctx.roundRect(-16, -24, 32, 48, 10);
+          ctx.fillStyle = 'rgba(67, 56, 202, 0.8)';
+          ctx.fill();
+          ctx.strokeStyle = '#a5b4fc';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#e0e7ff';
+          ctx.font = '700 8px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('LIPATAN', 0, 0);
+        }
+
+        ctx.restore();
+      }
+
+      /* ----------------------------------------------------------------------
+       * 12. BOSS STAGE RENDERER (OVUM & ACROSOME REACTION TIMING MINI-GAME)
+       * -------------------------------------------------------------------- */
+      function drawOvumGraphic(cx, cy, radius, stepCompleted) {
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        // Outer Corona Radiata Cells (Granulosa Ring)
+        const cellCount = 18;
+        for (let i = 0; i < cellCount; i++) {
+          const a = (Math.PI * 2 * i) / cellCount + game.time * 0.15;
+          // Dissolve front-left corona cells after Step 1
+          if (stepCompleted >= 1 && Math.cos(a) < -0.5) continue;
+          const ox = Math.cos(a) * (radius * 0.96);
+          const oy = Math.sin(a) * (radius * 0.96);
+          ctx.beginPath();
+          ctx.arc(ox, oy, radius * 0.17, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(244, 114, 182, 0.35)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(249, 168, 212, 0.7)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+
+        // Zona Pelusida (Glycoprotein Layer)
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.78, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+        ctx.fill();
+        ctx.strokeStyle = stepCompleted >= 2 ? '#fbbf24' : '#7dd3fc';
+        ctx.lineWidth = stepCompleted >= 2 ? 3.5 : 5;
+        ctx.stroke();
+
+        // Cortical Reaction Gold Halo on Victory
+        if (stepCompleted >= 3) {
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 0.85, 0, Math.PI * 2);
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+        }
+
+        // Ovum Cytoplasm
+        const cyto = ctx.createRadialGradient(0, 0, 10, 0, 0, radius * 0.65);
+        cyto.addColorStop(0, '#fbcfe8');
+        cyto.addColorStop(0.7, '#f472b6');
+        cyto.addColorStop(1, '#be185d');
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.65, 0, Math.PI * 2);
+        ctx.fillStyle = cyto;
+        ctx.fill();
+
+        // Ovum Nucleus (n -> 2n on step 3)
+        ctx.beginPath();
+        ctx.arc(stepCompleted >= 3 ? 0 : 8, 0, radius * 0.24, 0, Math.PI * 2);
+        ctx.fillStyle = stepCompleted >= 3 ? '#fef08a' : 'rgba(255, 255, 255, 0.45)';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 12px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(stepCompleted >= 3 ? '2n Zigot' : 'Ovum (n)', stepCompleted >= 3 ? 0 : 8, 0);
+
+        ctx.restore();
+      }
+
+      function renderBossStage(w, h) {
+        const b = game.boss;
+        const stepDone = game.state === 'VICTORY_ANIM' ? 3 : b.step;
+        const stepInfo = b.stepsInfo[Math.min(b.step, 2)];
+
+        const barH = 24;
+        const barY = Math.max(150, h - 94);
+        const topReserved = 76;
+        const ovumRadius = Math.max(42, Math.min(w * 0.14, (barY - topReserved) * 0.42, 110));
+        const ovumX = w * 0.62;
+        const ovumY = topReserved + (barY - topReserved) * 0.48;
+
+        // Draw Ovum Cross-Section
+        drawOvumGraphic(ovumX, ovumY, ovumRadius, stepDone);
+
+        // Draw Spermatozoon penetrating progressively deeper!
+        const spermX = stepDone === 0
+          ? ovumX - ovumRadius * 1.15
+          : stepDone === 1
+            ? ovumX - ovumRadius * 0.88
+            : stepDone === 2
+              ? ovumX - ovumRadius * 0.65
+              : ovumX - ovumRadius * 0.28;
+        drawSpermatozoon(spermX, ovumY, 0);
+
+        // Scientific Labels pointing to Ovum layers
+        ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = '#f9a8d4';
+        ctx.textAlign = 'left';
+        ctx.fillText('Korona Radiata', ovumX + ovumRadius * 0.72, ovumY - ovumRadius * 0.65);
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillText('Zona Pelusida', ovumX + ovumRadius * 0.82, ovumY + 6);
+
+        if (game.state === 'VICTORY_ANIM') {
+          ctx.font = '800 20px "Outfit", sans-serif';
+          ctx.fillStyle = '#fde047';
+          ctx.textAlign = 'center';
+          ctx.fillText('FERTILISASI BERHASIL! ZIGOT (2n) TERBENTUK', w * 0.5, Math.min(h - 32, ovumY + ovumRadius + 34));
+          return;
+        }
+
+        // Boss Step Title & Timer Header inside Canvas
+        ctx.textAlign = 'center';
+        ctx.font = '700 15px "Outfit", sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(stepInfo.title, w * 0.5, 26);
+
+        ctx.font = '500 11.5px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(stepInfo.desc, w * 0.5, 45);
+
+        // Timer Badge
+        ctx.font = '700 12.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = b.timer <= 6 ? '#fb7185' : '#67e8f9';
+        ctx.fillText(`Sisa Waktu: ${b.timer.toFixed(1)} dtk`, w * 0.5, 64);
+
+        // Precision Timing Bar
+        const barW = Math.min(w * 0.84, 440);
+        const barX = (w - barW) / 2;
+
+        // Track background
+        ctx.beginPath();
+        ctx.roundRect(barX, barY, barW, barH, 10);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.fill();
+        ctx.strokeStyle = b.feedbackFlash > 0 ? b.feedbackColor : 'rgba(148, 163, 184, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Target Sweet Spot Zone
+        const tx = barX + b.targetStart * barW;
+        const tw = b.targetWidth * barW;
+        ctx.beginPath();
+        ctx.roundRect(tx, barY + 2, tw, barH - 4, 6);
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.45)';
+        ctx.fill();
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#d1fae5';
+        ctx.textAlign = 'center';
+        ctx.fillText('TARGET', tx + tw / 2, barY + barH / 2 + 3.5);
+
+        // Moving Oscillating Cursor Needle
+        const cx = barX + b.cursor * barW;
+        ctx.beginPath();
+        ctx.roundRect(cx - 4, barY - 5, 8, barH + 10, 4);
+        ctx.fillStyle = '#facc15';
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      function renderParticlesAndTexts() {
+        for (const p of game.particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        for (const ft of game.floatingTexts) {
+          ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+          ctx.font = '700 12px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      /* ----------------------------------------------------------------------
+       * 13. MAIN ANIMATION LOOP
+       * -------------------------------------------------------------------- */
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        update(dt);
+        render();
+
+        requestAnimationFrame(loop);
+      }
+
+      // Polyfill roundRect if running in an older browser
+      if (!CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+          const rad = Math.min(r || 0, w / 2, h / 2);
+          this.moveTo(x + rad, y);
+          this.arcTo(x + w, y, x + w, y + h, rad);
+          this.arcTo(x + w, y + h, x, y + h, rad);
+          this.arcTo(x, y + h, x, y, rad);
+          this.arcTo(x, y, x + w, y, rad);
+          this.closePath();
+          return this;
+        };
+      }
+
+      // Boot
+      initBgNodes();
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      if (window.ResizeObserver) {
+        new ResizeObserver(resizeCanvas).observe(el.wrapper);
+      }
+      updateHUD();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
 </html>
